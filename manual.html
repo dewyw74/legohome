@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LEGO-Compatible Bricks — Print &amp; Use Manual</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.6; color: #222; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* PAGE BREAKS */
+.page-break { page-break-after: always; break-after: page; margin: 0; padding: 0; border: none; }
+
+/* COVER */
+.cover { background: #1a1a2e; color: #fff; padding: 60px 50px 50px; min-height: 680px; }
+.cover-badge { display: inline-block; background: #E3000B; color: #fff; padding: 5px 16px; border-radius: 20px; font-size: 8pt; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 28px; }
+.cover-title { font-size: 34pt; font-weight: bold; line-height: 1.1; margin-bottom: 14px; }
+.cover-title .accent { color: #FFD700; }
+.cover-subtitle { font-size: 12pt; color: #aaa; margin-bottom: 36px; }
+.cover-grid { display: table; width: 100%; margin-bottom: 40px; }
+.cover-grid-row { display: table-row; }
+.cover-cell { display: table-cell; width: 33%; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 14px 16px; margin-right: 12px; }
+.cover-cell .label { font-size: 7pt; letter-spacing: 1.5px; text-transform: uppercase; color: #888; margin-bottom: 4px; }
+.cover-cell .value { font-size: 11pt; font-weight: bold; }
+.cover-footer { border-top: 1px solid rgba(255,255,255,0.15); padding-top: 16px; margin-top: 40px; color: #666; font-size: 8pt; }
+
+/* CONTENT WRAPPER */
+.content { padding: 36px 50px; max-width: 760px; margin: 0 auto; }
+
+/* TOC */
+.toc-title { font-size: 16pt; font-weight: bold; color: #1a1a2e; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 3px solid #E3000B; }
+.toc-item { display: table; width: 100%; border-bottom: 1px dotted #ccc; padding: 4px 0; }
+.toc-item .num { display: table-cell; color: #E3000B; font-weight: bold; width: 30px; }
+.toc-item .name { display: table-cell; font-weight: 600; }
+.toc-item .pg { display: table-cell; text-align: right; color: #888; font-size: 9pt; width: 30px; }
+.toc-sub { display: table; width: 100%; border-bottom: 1px dotted #eee; padding: 2px 0 2px 30px; }
+.toc-sub .sub-name { display: table-cell; color: #555; font-size: 9.5pt; }
+.toc-sub .sub-pg { display: table-cell; text-align: right; color: #aaa; font-size: 9pt; width: 30px; }
+
+/* CHAPTER HEADERS */
+.chapter { margin-top: 40px; margin-bottom: 24px; }
+.chapter-num { display: inline-block; background: #E3000B; color: #fff; width: 34px; height: 34px; border-radius: 50%; text-align: center; line-height: 34px; font-size: 12pt; font-weight: bold; margin-right: 10px; vertical-align: middle; }
+.chapter-title { font-size: 18pt; font-weight: bold; color: #1a1a2e; vertical-align: middle; }
+.chapter-line { height: 3px; background: #E3000B; width: 100%; margin-top: 8px; border-radius: 2px; }
+
+h2 { font-size: 13pt; font-weight: bold; color: #1a1a2e; margin: 24px 0 12px; padding-left: 10px; border-left: 4px solid #E3000B; }
+h3 { font-size: 11pt; font-weight: bold; color: #333; margin: 18px 0 8px; }
+p { margin-bottom: 10px; }
+
+/* TABLES */
+table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 9.5pt; }
+thead tr { background: #1a1a2e; color: #fff; }
+thead th { padding: 9px 12px; text-align: left; font-weight: bold; }
+tbody tr:nth-child(even) { background: #f7f7fc; }
+td { padding: 8px 12px; border-bottom: 1px solid #ddd; vertical-align: top; }
+td:first-child { font-weight: 600; }
+.val { font-family: Courier New, monospace; background: #f4f4f4; border: 1px solid #ddd; padding: 1px 5px; border-radius: 3px; font-size: 9pt; color: #c7254e; }
+.good { color: #155724; font-weight: bold; }
+.caution { color: #856404; }
+.bad { color: #721c24; }
+
+/* CALLOUT BOXES */
+.box { border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+.box-icon { font-size: 15pt; margin-right: 10px; vertical-align: middle; }
+.box-title { font-weight: bold; font-size: 10pt; display: inline; vertical-align: middle; }
+.box-text { font-size: 9.5pt; margin-top: 6px; line-height: 1.5; }
+.box-tip { background: #e8f4fd; border-left: 4px solid #17a2b8; }
+.box-tip .box-title { color: #0c5460; }
+.box-warn { background: #fff8e1; border-left: 4px solid #ffc107; }
+.box-warn .box-title { color: #856404; }
+.box-danger { background: #fdecea; border-left: 4px solid #dc3545; }
+.box-danger .box-title { color: #721c24; }
+.box-success { background: #e8f5e9; border-left: 4px solid #28a745; }
+.box-success .box-title { color: #155724; }
+
+/* STEPS */
+ol.steps { list-style: none; padding: 0; margin: 12px 0; }
+ol.steps li { display: table; width: 100%; margin-bottom: 12px; }
+ol.steps li .num { display: table-cell; width: 28px; }
+.step-circle { display: inline-block; background: #E3000B; color: #fff; width: 24px; height: 24px; border-radius: 50%; text-align: center; line-height: 24px; font-size: 9pt; font-weight: bold; }
+ol.steps li .text { display: table-cell; vertical-align: top; padding-left: 8px; }
+
+/* MATERIAL TABLE */
+.mat-table td { vertical-align: top; width: 33%; background: #fff; }
+.mat-abs { background: #e8f0fb !important; }
+.mat-petg { background: #e8f5e9 !important; }
+.mat-pla { background: #fff8e1 !important; }
+.mat-name { font-size: 13pt; font-weight: bold; margin-bottom: 6px; }
+.mat-abs .mat-name { color: #0057a8; }
+.mat-petg .mat-name { color: #006400; }
+.mat-pla .mat-name { color: #856404; }
+.mat-rating { font-size: 11pt; margin-bottom: 8px; }
+.mat-list { list-style: none; font-size: 9pt; line-height: 1.9; }
+.mat-list li::before { content: "✓ "; font-weight: bold; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 12px; font-size: 7.5pt; font-weight: bold; margin-left: 6px; vertical-align: middle; }
+.tag-best { background: #d4edda; color: #155724; }
+.tag-avoid { background: #f8d7da; color: #721c24; }
+
+/* SETTINGS PANEL */
+.panel { background: #1e1e2e; border-radius: 8px; padding: 16px 20px; margin: 12px 0 20px; color: #cdd6f4; font-family: Courier New, monospace; font-size: 9pt; }
+.panel-title { font-family: Arial, sans-serif; font-size: 8pt; font-weight: bold; letter-spacing: 1.5px; text-transform: uppercase; color: #a6e3a1; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.p-row { display: table; width: 100%; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.p-key { display: table-cell; color: #89b4fa; width: 60%; }
+.p-val { display: table-cell; color: #a6e3a1; font-weight: bold; text-align: right; }
+.p-val.note { color: #fab387; font-weight: normal; font-size: 8pt; }
+
+/* QUICK REF */
+.qref { border: 3px solid #E3000B; border-radius: 10px; padding: 20px 24px; margin: 16px 0; }
+.qref-title { text-align: center; font-size: 13pt; font-weight: bold; color: #E3000B; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid #eee; }
+.qref-cols { display: table; width: 100%; }
+.qref-col { display: table-cell; width: 50%; vertical-align: top; padding-right: 12px; }
+.qref-col:last-child { padding-right: 0; padding-left: 12px; }
+.qref-head { font-weight: bold; color: #1a1a2e; font-size: 10.5pt; margin-bottom: 8px; }
+.fit-row { display: table; width: 100%; margin-top: 12px; }
+.fit-cell { display: table-cell; width: 33%; padding: 8px 10px; border-radius: 6px; font-size: 9pt; text-align: center; }
+.fit-tight { background: #fdecea; }
+.fit-tight strong { color: #721c24; }
+.fit-ok { background: #e8f5e9; }
+.fit-ok strong { color: #155724; }
+.fit-loose { background: #fdecea; }
+.fit-loose strong { color: #721c24; }
+
+/* FOOTER */
+.foot { margin-top: 50px; padding-top: 12px; border-top: 2px solid #eee; display: table; width: 100%; color: #888; font-size: 8.5pt; }
+.foot-l { display: table-cell; }
+.foot-r { display: table-cell; text-align: right; }
+
+/* DIAGRAM BOX */
+.diagram { background: #f8f9fa; border: 2px solid #ddd; border-radius: 8px; padding: 20px; margin: 16px 0; }
+.dim-table { margin: 0; }
+.dim-table td { border: none; padding: 4px 12px; background: transparent; }
+.dim-table td:first-child { color: #E3000B; font-weight: bold; }
+
+code { font-family: Courier New, monospace; background: #f4f4f4; border: 1px solid #ddd; padding: 1px 5px; border-radius: 3px; font-size: 9pt; }
+ul, ol { padding-left: 22px; margin-bottom: 12px; }
+li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-badge">Flashforge AD5X &nbsp;·&nbsp; Flash Studio 1.7.8</div>
+  <div class="cover-title"><span class="accent">LEGO&#174;-Compatible</span><br>Bricks Print &amp; Use Manual</div>
+  <div class="cover-subtitle">Complete guide to slicing, printing, and assembling<br>3D-printed LEGO-compatible bricks from PrintableBricks.com</div>
+  <table class="cover-grid" style="border-collapse:separate; border-spacing:12px;">
+    <tr>
+      <td style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:14px; color:#fff;">
+        <div style="font-size:7pt;letter-spacing:1.5px;text-transform:uppercase;color:#888;margin-bottom:4px;">Printer</div>
+        <div style="font-size:11pt;font-weight:bold;">Flashforge AD5X</div>
+      </td>
+      <td style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:14px; color:#fff;">
+        <div style="font-size:7pt;letter-spacing:1.5px;text-transform:uppercase;color:#888;margin-bottom:4px;">Slicer</div>
+        <div style="font-size:11pt;font-weight:bold;">Flash Studio 1.7.8</div>
+      </td>
+      <td style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:14px; color:#fff;">
+        <div style="font-size:7pt;letter-spacing:1.5px;text-transform:uppercase;color:#888;margin-bottom:4px;">File Source</div>
+        <div style="font-size:11pt;font-weight:bold;">PrintableBricks.com</div>
+      </td>
+    </tr>
+  </table>
+  <div class="cover-footer">
+    LEGO&#174; is a trademark of the LEGO Group. Not affiliated with or endorsed by the LEGO Group.<br>
+    PrintableBricks.com is an independent free repository of LEGO-compatible 3MF/STL files.
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; v1.0 &nbsp;·&nbsp; June 2026
+  </div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- TABLE OF CONTENTS -->
+<div class="content">
+<div class="toc-title">Table of Contents</div>
+
+<div class="toc-item"><span class="num">1</span><span class="name">Introduction &amp; Overview</span><span class="pg">3</span></div>
+<div class="toc-sub"><span class="sub-name">1.1 &nbsp; What is PrintableBricks.com</span><span class="sub-pg">3</span></div>
+<div class="toc-sub"><span class="sub-name">1.2 &nbsp; LEGO Dimensional Standards</span><span class="sub-pg">3</span></div>
+<div class="toc-sub"><span class="sub-name">1.3 &nbsp; About the Flashforge AD5X</span><span class="sub-pg">4</span></div>
+
+<div class="toc-item"><span class="num">2</span><span class="name">Material Selection</span><span class="pg">5</span></div>
+<div class="toc-sub"><span class="sub-name">2.1 &nbsp; ABS — Best for Functional Bricks</span><span class="sub-pg">5</span></div>
+<div class="toc-sub"><span class="sub-name">2.2 &nbsp; PETG — Recommended for Beginners</span><span class="sub-pg">5</span></div>
+<div class="toc-sub"><span class="sub-name">2.3 &nbsp; PLA — Display Only</span><span class="sub-pg">5</span></div>
+
+<div class="toc-item"><span class="num">3</span><span class="name">Importing Files into Flash Studio</span><span class="pg">6</span></div>
+<div class="toc-sub"><span class="sub-name">3.1 &nbsp; Opening Flash Studio</span><span class="sub-pg">6</span></div>
+<div class="toc-sub"><span class="sub-name">3.2 &nbsp; Importing 3MF Files</span><span class="sub-pg">6</span></div>
+<div class="toc-sub"><span class="sub-name">3.3 &nbsp; Orienting Models</span><span class="sub-pg">7</span></div>
+<div class="toc-sub"><span class="sub-name">3.4 &nbsp; Arranging Multiple Pieces</span><span class="sub-pg">7</span></div>
+
+<div class="toc-item"><span class="num">4</span><span class="name">Complete Slicer Settings</span><span class="pg">8</span></div>
+<div class="toc-sub"><span class="sub-name">4.1 &nbsp; Layer &amp; Quality Settings</span><span class="sub-pg">8</span></div>
+<div class="toc-sub"><span class="sub-name">4.2 &nbsp; Wall &amp; Shell Settings</span><span class="sub-pg">8</span></div>
+<div class="toc-sub"><span class="sub-name">4.3 &nbsp; Infill Settings</span><span class="sub-pg">9</span></div>
+<div class="toc-sub"><span class="sub-name">4.4 &nbsp; Speed Settings</span><span class="sub-pg">9</span></div>
+<div class="toc-sub"><span class="sub-name">4.5 &nbsp; Temperature Settings by Material</span><span class="sub-pg">10</span></div>
+<div class="toc-sub"><span class="sub-name">4.6 &nbsp; Cooling, Adhesion &amp; Supports</span><span class="sub-pg">11</span></div>
+
+<div class="toc-item"><span class="num">5</span><span class="name">Category-Specific Settings</span><span class="pg">12</span></div>
+<div class="toc-sub"><span class="sub-name">5.1–5.5 &nbsp; Bricks / Plates / Technic / Tiles / Duplo</span><span class="sub-pg">12</span></div>
+
+<div class="toc-item"><span class="num">6</span><span class="name">Calibrating for LEGO Compatibility</span><span class="pg">13</span></div>
+<div class="toc-sub"><span class="sub-name">6.1 &nbsp; First Print Test</span><span class="sub-pg">13</span></div>
+<div class="toc-sub"><span class="sub-name">6.2 &nbsp; Flow Rate Calibration</span><span class="sub-pg">13</span></div>
+<div class="toc-sub"><span class="sub-name">6.3 &nbsp; Z-Offset Calibration</span><span class="sub-pg">14</span></div>
+
+<div class="toc-item"><span class="num">7</span><span class="name">Post-Processing</span><span class="pg">15</span></div>
+<div class="toc-item"><span class="num">8</span><span class="name">Using Your Printed Bricks</span><span class="pg">16</span></div>
+<div class="toc-item"><span class="num">9</span><span class="name">Troubleshooting Guide</span><span class="pg">18</span></div>
+<div class="toc-item"><span class="num">10</span><span class="name">Quick Reference Card</span><span class="pg">20</span></div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 1 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">1</span><span class="chapter-title">Introduction &amp; Overview</span><div class="chapter-line"></div></div>
+
+<h2>1.1 What is PrintableBricks.com</h2>
+<p>PrintableBricks.com is a free repository of over 5,000 LEGO&#174;-compatible 3D model files. Every piece is modeled to LEGO&#174; dimensional standards, meaning a correctly-calibrated 3D print will physically connect with genuine LEGO&#174; bricks.</p>
+
+<table>
+<thead><tr><th>Category</th><th>Description</th><th>Example Pieces</th></tr></thead>
+<tbody>
+<tr><td>Bricks</td><td>Standard height bricks (9.6 mm tall)</td><td>1×1, 1×2, 2×4, corner bricks</td></tr>
+<tr><td>Plates</td><td>Thin plates (3.2 mm, one-third of brick height)</td><td>1×1, 2×4 flat plates</td></tr>
+<tr><td>Technic</td><td>Mechanical and engineering pieces</td><td>Axles, gears, Technic bricks with holes</td></tr>
+<tr><td>Tiles</td><td>Flat smooth-top plates with no studs</td><td>1×1, 1×2, 2×2 smooth tiles</td></tr>
+<tr><td>Duplo</td><td>Larger format bricks for younger builders</td><td>2×2, 2×4 Duplo bricks</td></tr>
+</tbody>
+</table>
+
+<h2>1.2 LEGO Dimensional Standards</h2>
+<p>Understanding LEGO dimensions is essential for correct slicer settings. All measurements in millimeters:</p>
+
+<div class="diagram">
+<table class="dim-table">
+<tr><td>Stud diameter</td><td>4.8 mm</td><td>Stud height</td><td>1.7 mm</td></tr>
+<tr><td>Stud spacing</td><td>8.0 mm center-to-center</td><td>Brick height</td><td>9.6 mm</td></tr>
+<tr><td>Plate height</td><td>3.2 mm (exactly 1/3 of brick)</td><td>Wall thickness</td><td>1.6 mm</td></tr>
+<tr><td colspan="4" style="color:#888; font-size:9pt; padding-top:10px;">The 0.1 mm play clearance is already built into the PrintableBricks.com models. Do not scale pieces.</td></tr>
+</table>
+</div>
+
+<div class="box box-warn"><span class="box-icon">&#9888;</span><span class="box-title">Never Scale These Models</span>
+<div class="box-text">Files from PrintableBricks.com are designed at 100% scale. Scaling even 1% will break LEGO compatibility. Always import at exactly 100% scale.</div></div>
+
+<h2>1.3 About the Flashforge AD5X</h2>
+<table>
+<thead><tr><th>Specification</th><th>Value</th><th>Relevance for LEGO Printing</th></tr></thead>
+<tbody>
+<tr><td>Build Volume</td><td>300 × 250 × 350 mm</td><td>Print hundreds of bricks per job</td></tr>
+<tr><td>Layer Resolution</td><td>0.05 – 0.35 mm</td><td>Use 0.10 mm for precision pieces</td></tr>
+<tr><td>Nozzle Diameter</td><td>0.4 mm (stock)</td><td>4 walls × 0.4 mm = 1.6 mm LEGO wall exactly</td></tr>
+<tr><td>Enclosure</td><td>Heated chamber</td><td>Required for ABS printing without warping</td></tr>
+<tr><td>Bed Surface</td><td>PEI Spring Steel</td><td>Excellent adhesion, easy piece removal when cool</td></tr>
+<tr><td>Positioning Accuracy</td><td>±0.1 mm</td><td>Meets LEGO dimensional tolerance requirements</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 2 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">2</span><span class="chapter-title">Material Selection</span><div class="chapter-line"></div></div>
+
+<p>Choosing the right filament directly impacts whether printed bricks snap together properly and hold up over time.</p>
+
+<table class="mat-table" style="border-collapse:separate; border-spacing:10px; margin:16px -10px;">
+<thead><tr><th style="background:transparent; color:#1a1a2e; text-align:left; padding:0 10px;">ABS</th><th style="background:transparent; color:#1a1a2e; text-align:left; padding:0 10px;">PETG</th><th style="background:transparent; color:#1a1a2e; text-align:left; padding:0 10px;">PLA</th></tr></thead>
+<tbody>
+<tr>
+<td class="mat-abs" style="border-radius:8px; padding:14px; border:2px solid #0057a8; vertical-align:top;">
+  <div class="mat-name mat-abs">ABS <span class="tag tag-best">BEST</span></div>
+  <div class="mat-rating">&#11088;&#11088;&#11088;&#11088;&#11088;</div>
+  <ul class="mat-list">
+    <li>Closest to real LEGO plastic</li>
+    <li>Flexible studs resist cracking</li>
+    <li>Durable for repeated use</li>
+    <li>Smooth finish, sandable</li>
+    <li>Requires heated enclosure</li>
+  </ul>
+</td>
+<td class="mat-petg" style="border-radius:8px; padding:14px; border:2px solid #006400; vertical-align:top;">
+  <div class="mat-name mat-petg">PETG <span class="tag tag-best">RECOMMENDED</span></div>
+  <div class="mat-rating">&#11088;&#11088;&#11088;&#11088;&#9733;</div>
+  <ul class="mat-list">
+    <li>Beginner-friendly</li>
+    <li>Good snap-fit strength</li>
+    <li>No warping problems</li>
+    <li>Slight flexibility</li>
+    <li>Best first choice</li>
+  </ul>
+</td>
+<td class="mat-pla" style="border-radius:8px; padding:14px; border:2px solid #856404; vertical-align:top;">
+  <div class="mat-name mat-pla">PLA <span class="tag tag-avoid">DISPLAY ONLY</span></div>
+  <div class="mat-rating">&#11088;&#11088;&#9733;&#9733;&#9733;</div>
+  <ul class="mat-list">
+    <li>Easiest to print</li>
+    <li>Brittle studs over time</li>
+    <li>Loose fit after ~20 uses</li>
+    <li>Degrades in heat</li>
+    <li>Display builds only</li>
+  </ul>
+</td>
+</tr>
+</tbody>
+</table>
+
+<h2>Material Properties Comparison</h2>
+<table>
+<thead><tr><th>Property</th><th>ABS</th><th>PETG</th><th>PLA</th></tr></thead>
+<tbody>
+<tr><td>Stud snap strength</td><td class="good">Excellent</td><td class="good">Very Good</td><td class="caution">Fair</td></tr>
+<tr><td>Dimensional accuracy</td><td class="good">Excellent</td><td class="good">Excellent</td><td class="good">Good</td></tr>
+<tr><td>Ease of printing</td><td class="caution">Moderate</td><td class="good">Easy</td><td class="good">Very Easy</td></tr>
+<tr><td>Warping risk</td><td class="bad">High (enclosure required)</td><td class="good">Very Low</td><td class="good">Very Low</td></tr>
+<tr><td>Heat resistance</td><td class="good">95°C</td><td class="good">80°C</td><td class="bad">60°C</td></tr>
+<tr><td>Long-term durability</td><td class="good">Excellent</td><td class="good">Very Good</td><td class="caution">Fair</td></tr>
+<tr><td>Approx. cost per kg</td><td>$18 – $28</td><td>$20 – $30</td><td>$15 – $25</td></tr>
+</tbody>
+</table>
+
+<div class="box box-tip"><span class="box-icon">&#128161;</span><span class="box-title">Start with PETG</span>
+<div class="box-text">PETG is forgiving with temperature, does not warp, and produces sturdy snap-fit connections. Once comfortable with the settings, switch to ABS for the most authentic LEGO-like feel and long-term durability.</div></div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 3 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">3</span><span class="chapter-title">Importing Files into Flash Studio</span><div class="chapter-line"></div></div>
+
+<h2>3.1 Opening Flash Studio</h2>
+<ol class="steps">
+<li><span class="num"><span class="step-circle">1</span></span><div class="text"><strong>Launch Flash Studio 1.7.8</strong> from your desktop or Start menu and wait for the 3D viewport to load.</div></li>
+<li><span class="num"><span class="step-circle">2</span></span><div class="text"><strong>Select your printer</strong> — confirm "Flashforge AD5X" is selected in the top toolbar. Click the printer icon to change if needed.</div></li>
+<li><span class="num"><span class="step-circle">3</span></span><div class="text"><strong>Select your filament material</strong> — click the filament slot and choose ABS, PETG, or PLA. This loads default temperatures which you will customize in Chapter 4.</div></li>
+</ol>
+
+<h2>3.2 Importing 3MF Files</h2>
+<div class="box box-warn"><span class="box-icon">&#9888;</span><span class="box-title">Use Import — Not Open</span>
+<div class="box-text">Always use <strong>File → Import</strong> for these brick files. Using File → Open treats the file as a full slicer project and shows version warnings. Import treats it as geometry only, which is correct.</div></div>
+
+<ol class="steps">
+<li><span class="num"><span class="step-circle">1</span></span><div class="text"><strong>File → Import → Import 3MF / STL / OBJ.</strong> Navigate to your <code>lego\</code> folder. Categories are organized as: <code>lego\bricks\</code>, <code>lego\plates\</code>, <code>lego\technic\</code>, <code>lego\tiles\</code>, <code>lego\duplo\</code>.</div></li>
+<li><span class="num"><span class="step-circle">2</span></span><div class="text"><strong>Select file(s).</strong> Click one file to select it. Hold Ctrl to select multiple. Hold Shift to select a range of files.</div></li>
+<li><span class="num"><span class="step-circle">3</span></span><div class="text"><strong>Click Open.</strong> Flash Studio loads pieces onto the build plate. A message saying "loading geometry data only" is normal — click OK.</div></li>
+<li><span class="num"><span class="step-circle">4</span></span><div class="text"><strong>Verify scale.</strong> Click on the imported piece and check the dimensions panel. A 2×4 brick should read approximately <strong>31.8 × 15.8 × 11.3 mm</strong>. If dimensions are wrong, reimport at 100% scale.</div></li>
+</ol>
+
+<h2>3.3 Orienting Models</h2>
+<p>PrintableBricks.com models export in the correct print orientation — studs up, flat base down. Verify:</p>
+<ul>
+<li><strong>Studs face up</strong> — round bumps are the highest point</li>
+<li><strong>Flat base is on the build plate</strong> — no studs on the bottom face</li>
+<li><strong>Supports are not needed</strong> — all pieces are designed for FDM with no unsupported overhangs</li>
+</ul>
+
+<div class="box box-tip"><span class="box-icon">&#128161;</span><span class="box-title">If a Piece Looks Wrong</span>
+<div class="box-text">Select the piece, right-click → <strong>Lay Flat</strong>. Flash Studio automatically orients the largest flat face to the build plate. This works for nearly all pieces.</div></div>
+
+<h2>3.4 Arranging Multiple Pieces</h2>
+<ol class="steps">
+<li><span class="num"><span class="step-circle">1</span></span><div class="text"><strong>Import multiple files</strong> using Ctrl+click in the import dialog.</div></li>
+<li><span class="num"><span class="step-circle">2</span></span><div class="text"><strong>Select all</strong> with Ctrl+A, then right-click → <strong>Auto Arrange</strong> to automatically space pieces with proper clearance.</div></li>
+<li><span class="num"><span class="step-circle">3</span></span><div class="text"><strong>Check for red highlights</strong> — any red pieces are overlapping. Drag them apart manually.</div></li>
+<li><span class="num"><span class="step-circle">4</span></span><div class="text"><strong>Print one category at a time.</strong> Group all bricks together, all plates together, etc. A full AD5X bed holds approximately 200 small bricks per print job.</div></li>
+</ol>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 4 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">4</span><span class="chapter-title">Complete Slicer Settings</span><div class="chapter-line"></div></div>
+
+<p>Access settings in Flash Studio via the right panel → click <strong>Process</strong>. All settings assume the stock <strong>0.4 mm nozzle</strong>.</p>
+
+<h2>4.1 Layer &amp; Quality Settings</h2>
+
+<div class="box box-danger"><span class="box-icon">&#128683;</span><span class="box-title">Layer Height is the Most Critical Setting</span>
+<div class="box-text">LEGO heights (9.6 mm brick, 3.2 mm plate) must be exact multiples of your layer height. Use <strong>0.10 mm</strong> as standard. Avoid 0.12 mm, 0.15 mm, or 0.16 mm — they divide unevenly into LEGO heights and cause cumulative error.</div></div>
+
+<table>
+<thead><tr><th>Setting</th><th>Value</th><th>Location in Flash Studio</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Layer Height</td><td><span class="val">0.10 mm</span></td><td>Process → Quality</td><td>96 exact layers per 9.6 mm brick height</td></tr>
+<tr><td>First Layer Height</td><td><span class="val">0.20 mm</span></td><td>Process → Quality</td><td>Thicker first layer = better bed adhesion</td></tr>
+<tr><td>Line Width</td><td><span class="val">0.40 mm</span></td><td>Process → Quality</td><td>Match nozzle diameter exactly</td></tr>
+<tr><td>First Layer Line Width</td><td><span class="val">0.42 mm</span></td><td>Process → Quality</td><td>Slightly wider for adhesion</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>Layer Height</th><th>Layers per Brick</th><th>Exact?</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td>0.10 mm</td><td>96</td><td class="good">✓ Yes</td><td class="good">Best — use for plates and precision pieces</td></tr>
+<tr><td>0.20 mm</td><td>48</td><td class="good">✓ Yes</td><td class="good">Good — faster, use for larger bricks and Duplo</td></tr>
+<tr><td>0.15 mm</td><td>64</td><td class="good">✓ Yes</td><td class="caution">Acceptable</td></tr>
+<tr><td>0.30 mm</td><td>32</td><td class="good">✓ Yes</td><td class="bad">Avoid — rough surface, poor stud definition</td></tr>
+</tbody>
+</table>
+
+<h2>4.2 Wall &amp; Shell Settings</h2>
+
+<div class="box box-tip"><span class="box-icon">&#128161;</span><span class="box-title">The Magic Number: 4 Walls</span>
+<div class="box-text">LEGO walls are 1.6 mm thick. With a 0.4 mm nozzle, 4 walls × 0.4 mm = exactly 1.6 mm. This is why 0.4 mm nozzles are ideal for LEGO printing — no gaps, no overfill.</div></div>
+
+<table>
+<thead><tr><th>Setting</th><th>Value</th><th>Location</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Wall Count (Perimeters)</td><td><span class="val">4</span></td><td>Process → Shell</td><td>4 × 0.4 mm = 1.6 mm LEGO wall thickness exactly</td></tr>
+<tr><td>Top Solid Layers</td><td><span class="val">5</span></td><td>Process → Shell</td><td>Solid stud surface, no gaps or visible infill</td></tr>
+<tr><td>Bottom Solid Layers</td><td><span class="val">5</span></td><td>Process → Shell</td><td>Solid base for strength and bed adhesion</td></tr>
+<tr><td>Seam Position</td><td><span class="val">Back or Sharpest Corner</span></td><td>Process → Shell</td><td>Hides layer seam away from visible surfaces</td></tr>
+</tbody>
+</table>
+
+<h2>4.3 Infill Settings</h2>
+<table>
+<thead><tr><th>Setting</th><th>Value</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Infill Density</td><td><span class="val">40 – 60%</span></td><td>40% for display, 60% for functional bricks used repeatedly</td></tr>
+<tr><td>Infill Pattern</td><td><span class="val">Grid</span></td><td>Grid prints fast. Gyroid is stronger but takes longer.</td></tr>
+</tbody>
+</table>
+
+<h2>4.4 Speed Settings</h2>
+<table>
+<thead><tr><th>Setting</th><th>Value</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Print Speed (overall)</td><td><span class="val">40 mm/s</span></td><td>General cap</td></tr>
+<tr><td>Outer Wall Speed</td><td><span class="val">25 mm/s</span></td><td><strong>Most important.</strong> Slow outer wall = accurate studs and walls</td></tr>
+<tr><td>Inner Wall Speed</td><td><span class="val">40 mm/s</span></td><td>Not visible, can be faster</td></tr>
+<tr><td>Top / Bottom Speed</td><td><span class="val">30 mm/s</span></td><td>Affects stud top surface quality</td></tr>
+<tr><td>First Layer Speed</td><td><span class="val">20 mm/s</span></td><td>Critical for bed adhesion on first layer</td></tr>
+<tr><td>Infill Speed</td><td><span class="val">60 mm/s</span></td><td>Not visible, can be fast</td></tr>
+<tr><td>Travel Speed</td><td><span class="val">120 mm/s</span></td><td>Default is fine</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="page-break"></div>
+
+<div class="content">
+<h2>4.5 Temperature Settings by Material</h2>
+
+<h3>ABS — Best for Functional Bricks</h3>
+<div class="panel">
+<div class="panel-title">&#9654; ABS Temperature Profile — Flashforge AD5X</div>
+<div class="p-row"><span class="p-key">Nozzle Temperature</span><span class="p-val">240 – 250°C</span></div>
+<div class="p-row"><span class="p-key">First Layer Nozzle</span><span class="p-val">245°C</span></div>
+<div class="p-row"><span class="p-key">Bed Temperature</span><span class="p-val">100 – 110°C</span></div>
+<div class="p-row"><span class="p-key">Chamber Temperature</span><span class="p-val">45 – 50°C</span></div>
+<div class="p-row"><span class="p-key">Enclosure</span><span class="p-val note">CLOSED — required for ABS, prevents warping</span></div>
+<div class="p-row"><span class="p-key">Cooling Fan</span><span class="p-val">OFF (0%)</span></div>
+</div>
+
+<h3>PETG — Recommended for Beginners</h3>
+<div class="panel">
+<div class="panel-title">&#9654; PETG Temperature Profile — Flashforge AD5X</div>
+<div class="p-row"><span class="p-key">Nozzle Temperature</span><span class="p-val">230 – 240°C</span></div>
+<div class="p-row"><span class="p-key">First Layer Nozzle</span><span class="p-val">235°C</span></div>
+<div class="p-row"><span class="p-key">Bed Temperature</span><span class="p-val">80 – 85°C</span></div>
+<div class="p-row"><span class="p-key">Chamber</span><span class="p-val note">Not required — door open or slightly ajar</span></div>
+<div class="p-row"><span class="p-key">Cooling Fan</span><span class="p-val">50%</span></div>
+</div>
+
+<h3>PLA — Display Pieces Only</h3>
+<div class="panel">
+<div class="panel-title">&#9654; PLA Temperature Profile — Flashforge AD5X</div>
+<div class="p-row"><span class="p-key">Nozzle Temperature</span><span class="p-val">200 – 215°C</span></div>
+<div class="p-row"><span class="p-key">First Layer Nozzle</span><span class="p-val">210°C</span></div>
+<div class="p-row"><span class="p-key">Bed Temperature</span><span class="p-val">55 – 60°C</span></div>
+<div class="p-row"><span class="p-key">Chamber</span><span class="p-val note">OPEN — PLA needs ventilation, not enclosure heat</span></div>
+<div class="p-row"><span class="p-key">Cooling Fan</span><span class="p-val">100%</span></div>
+</div>
+
+<h2>4.6 Cooling, Bed Adhesion &amp; Supports</h2>
+
+<table>
+<thead><tr><th>Setting</th><th>ABS</th><th>PETG</th><th>PLA</th></tr></thead>
+<tbody>
+<tr><td>Fan Speed</td><td><span class="val">0% (OFF)</span></td><td><span class="val">30 – 50%</span></td><td><span class="val">100%</span></td></tr>
+<tr><td>Fan Start Layer</td><td>Never</td><td>Layer 3</td><td>Layer 2</td></tr>
+<tr><td>Bed Adhesion</td><td>Brim 6–8 mm</td><td>None or Brim 3 mm</td><td>None needed</td></tr>
+<tr><td>Supports</td><td colspan="3" class="good" style="text-align:center;">OFF — not needed for any PrintableBricks.com models</td></tr>
+</tbody>
+</table>
+
+<div class="box box-success"><span class="box-icon">&#10003;</span><span class="box-title">Supports Are Not Needed</span>
+<div class="box-text">All PrintableBricks.com models are designed for FDM printing with no unsupported overhangs. Enabling supports wastes filament and may damage fine features like stud tips. Leave supports disabled for all pieces in this library.</div></div>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 5 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">5</span><span class="chapter-title">Category-Specific Settings</span><div class="chapter-line"></div></div>
+
+<p>The base settings from Chapter 4 apply to all categories. Adjustments below are <em>in addition to</em> base settings.</p>
+
+<h2>5.1 Standard Bricks</h2>
+<table>
+<thead><tr><th>Setting</th><th>Adjustment</th></tr></thead>
+<tbody>
+<tr><td>All settings</td><td>Use Chapter 4 defaults — no changes needed for standard bricks</td></tr>
+<tr><td>Layer Height</td><td>0.10 mm or 0.20 mm both work well</td></tr>
+<tr><td>Infill</td><td>40% is sufficient for most bricks</td></tr>
+</tbody>
+</table>
+
+<h2>5.2 Plates</h2>
+<p>Plates are only 3.2 mm tall — the most demanding category for accuracy.</p>
+
+<div class="box box-danger"><span class="box-icon">&#128683;</span><span class="box-title">Always Use 0.10 mm Layer Height for Plates</span>
+<div class="box-text">At 0.20 mm, a plate is only 16 layers tall. At 0.10 mm it is 32 layers. The extra layers significantly improve stud roundness and wall quality. Do not use 0.20 mm for plates.</div></div>
+
+<table>
+<thead><tr><th>Setting</th><th>Value (vs. Base)</th></tr></thead>
+<tbody>
+<tr><td>Layer Height</td><td><span class="val">0.10 mm</span> — mandatory for plates</td></tr>
+<tr><td>Outer Wall Speed</td><td>Reduce to <span class="val">20 mm/s</span> for 1×1 and 1×2 plates</td></tr>
+<tr><td>First Layer Speed</td><td><span class="val">15 mm/s</span> — very slow for thin pieces</td></tr>
+<tr><td>Brim</td><td>Add <span class="val">3 – 4 mm brim</span> — plates are flat and can peel up</td></tr>
+<tr><td>Bottom Layers</td><td>Increase to <span class="val">6</span> — plates are almost all top and bottom</td></tr>
+</tbody>
+</table>
+
+<h2>5.3 Technic Pieces</h2>
+<p>Technic pieces have precision holes (4.8 mm axle holes, 4.9 mm pin holes) and gear teeth requiring high accuracy.</p>
+<table>
+<thead><tr><th>Setting</th><th>Value (vs. Base)</th></tr></thead>
+<tbody>
+<tr><td>Layer Height</td><td><span class="val">0.10 mm</span> — required for round holes</td></tr>
+<tr><td>Outer Wall Speed</td><td><span class="val">20 mm/s</span> — slow for circular features</td></tr>
+<tr><td>Wall Count</td><td>Increase to <span class="val">5</span> for structural Technic beams</td></tr>
+<tr><td>Infill</td><td><span class="val">60%</span> — Technic takes mechanical stress</td></tr>
+<tr><td>Seam Position</td><td><span class="val">Sharpest Corner</span> — keeps seam off hole surfaces</td></tr>
+</tbody>
+</table>
+
+<h2>5.4 Tiles</h2>
+<p>Tiles have no studs — the smooth top surface quality depends entirely on top layer settings.</p>
+<table>
+<thead><tr><th>Setting</th><th>Value (vs. Base)</th></tr></thead>
+<tbody>
+<tr><td>Layer Height</td><td><span class="val">0.10 mm</span></td></tr>
+<tr><td>Top Solid Layers</td><td>Increase to <span class="val">6 – 7</span> for a truly smooth top</td></tr>
+<tr><td>Top Surface Speed</td><td>Reduce to <span class="val">20 mm/s</span></td></tr>
+<tr><td>Ironing</td><td>Enable <span class="val">Ironing ON</span> for a glass-smooth top surface (adds ~5 min per tile)</td></tr>
+</tbody>
+</table>
+
+<h2>5.5 Duplo</h2>
+<p>Duplo pieces are approximately 2× the scale of standard LEGO. Much easier to print and forgiving of settings.</p>
+<table>
+<thead><tr><th>Setting</th><th>Value (vs. Base)</th></tr></thead>
+<tbody>
+<tr><td>Layer Height</td><td><span class="val">0.20 mm</span> is fine — halves print time</td></tr>
+<tr><td>Print Speed</td><td>Can increase to <span class="val">60 mm/s</span></td></tr>
+<tr><td>Outer Wall Speed</td><td><span class="val">35 mm/s</span></td></tr>
+<tr><td>Infill</td><td><span class="val">30 – 40%</span> — Duplo is chunky and inherently strong</td></tr>
+<tr><td>Brim</td><td>Usually not needed for Duplo pieces</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 6 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">6</span><span class="chapter-title">Calibrating for LEGO Compatibility</span><div class="chapter-line"></div></div>
+
+<p>Even with correct settings your first print may be slightly too tight or loose. This calibration process takes 30–60 minutes and ensures all subsequent prints work perfectly.</p>
+
+<h2>6.1 First Print Test</h2>
+<ol class="steps">
+<li><span class="num"><span class="step-circle">1</span></span><div class="text"><strong>Import Brick_2_x_4.3mf</strong> from the <code>lego\bricks\</code> folder. This is the LEGO standard 2×4 brick — ideal for calibration.</div></li>
+<li><span class="num"><span class="step-circle">2</span></span><div class="text"><strong>Apply your chosen material settings</strong> from Chapter 4. Start with PETG at 235°C nozzle / 80°C bed for your first test.</div></li>
+<li><span class="num"><span class="step-circle">3</span></span><div class="text"><strong>Slice and print.</strong> This single brick takes about 15 minutes at 0.10 mm layer height.</div></li>
+<li><span class="num"><span class="step-circle">4</span></span><div class="text"><strong>Let cool fully</strong> — wait 15 minutes after the print completes before removing. Hot ABS and PETG are soft and removing them early will distort dimensions.</div></li>
+<li><span class="num"><span class="step-circle">5</span></span><div class="text"><strong>Test fit with a real LEGO 2×4 brick.</strong> It should snap on with a satisfying click — similar effort to connecting two genuine LEGO bricks together.</div></li>
+</ol>
+
+<h2>6.2 Flow Rate Calibration</h2>
+<p>Flow rate (also called extrusion multiplier) is the primary dial for adjusting stud fit tightness. Find it at <strong>Process → Advanced → Flow Rate</strong>.</p>
+
+<table>
+<thead><tr><th>Fit Symptom</th><th>Adjustment</th><th>Step Size</th></tr></thead>
+<tbody>
+<tr><td class="bad">Studs do not enter tubes at all</td><td>Decrease flow rate</td><td>−3% to −5% (e.g. try 95%)</td></tr>
+<tr><td class="caution">Studs fit but very stiff</td><td>Decrease flow rate</td><td>−1% to −2% (e.g. try 98%)</td></tr>
+<tr><td class="good">Studs snap with satisfying click</td><td>No change — perfect</td><td>—</td></tr>
+<tr><td class="caution">Studs connect but feel loose</td><td>Increase flow rate</td><td>+1% to +2% (e.g. try 101%)</td></tr>
+<tr><td class="bad">Studs fall out under own weight</td><td>Increase flow rate</td><td>+3% to +5% (e.g. try 105%)</td></tr>
+</tbody>
+</table>
+
+<div class="box box-tip"><span class="box-icon">&#128161;</span><span class="box-title">Adjust in Small Steps</span>
+<div class="box-text">Make one 1–2% adjustment at a time and reprint the 2×4 calibration brick each time. The correct flow rate produces a fit identical to pressing two real LEGO bricks together. Record your final flow rate — save it in your material profile for future prints.</div></div>
+
+<h2>6.3 Z-Offset Calibration</h2>
+<p>The Z-offset controls how close the nozzle is to the bed on the first layer. An incorrect Z-offset is the second most common cause of poor brick fit. On the AD5X: go to <strong>Settings → Calibration → Z-Offset</strong>.</p>
+
+<table>
+<thead><tr><th>First Layer Symptom</th><th>Z-Offset Adjustment</th></tr></thead>
+<tbody>
+<tr><td class="bad">Filament not sticking, gaps between lines</td><td>Lower Z-offset by 0.05 mm (nozzle moves closer to bed)</td></tr>
+<tr><td class="good">Lines fused together, smooth shiny surface</td><td>Correct — no change needed</td></tr>
+<tr><td class="bad">Lines look squished flat, nozzle dragging</td><td>Raise Z-offset by 0.05 mm (nozzle moves away from bed)</td></tr>
+</tbody>
+</table>
+
+<h3>Calibration Checklist — Before Batch Printing</h3>
+<ul>
+<li>☐ Printed 2×4 brick snaps onto a real LEGO 2×4 baseplate</li>
+<li>☐ Real LEGO 1×1 stud inserts into the printed brick's bottom tube</li>
+<li>☐ A real LEGO 1×2 brick connects to the top of your printed 2×4</li>
+<li>☐ Two printed bricks connect together top-to-bottom</li>
+<li>☐ You can disassemble them without tools or excessive force</li>
+</ul>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 7 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">7</span><span class="chapter-title">Post-Processing</span><div class="chapter-line"></div></div>
+
+<h2>7.1 Removing from Build Plate</h2>
+<ol class="steps">
+<li><span class="num"><span class="step-circle">1</span></span><div class="text"><strong>Wait for bed to cool below 40°C.</strong> The AD5X shows bed temperature on the display. Hot PETG and ABS are soft and will permanently deform if removed too soon.</div></li>
+<li><span class="num"><span class="step-circle">2</span></span><div class="text"><strong>Flex the PEI spring steel sheet.</strong> Grab opposite corners and gently flex. Most pieces pop off with no tools required.</div></li>
+<li><span class="num"><span class="step-circle">3</span></span><div class="text"><strong>Use a spatula if needed.</strong> Slide a thin metal spatula under the brim edge at a 15° angle. Do not pry from the stud side — this can crack tube walls.</div></li>
+</ol>
+
+<div class="box box-danger"><span class="box-icon">&#128683;</span><span class="box-title">Never Force Hot Pieces Off the Bed</span>
+<div class="box-text">Removing ABS or PETG pieces while warm permanently warps the bottom, destroying LEGO compatibility. Always wait for the bed to cool below 40°C.</div></div>
+
+<h2>7.2 Cleaning Studs</h2>
+<ul>
+<li><strong>Stringing between studs:</strong> Pass a heat gun or lighter 5 cm above the piece for 1–2 seconds. Strings melt cleanly without damaging the piece.</li>
+<li><strong>Blobs on stud tips:</strong> Use a hobby knife to pare off the blob with a single downward stroke. A 320-grit emery board also works well.</li>
+<li><strong>Elephant foot (flared base):</strong> Use a hobby knife to scrape along the base perimeter. Or recalibrate Z-offset (raise by 0.05 mm).</li>
+<li><strong>Brim removal:</strong> Use flush-cut pliers along the base. Clean remaining nubs with a fine file. The base must be flat for bottom-side tube connections to work.</li>
+</ul>
+
+<h2>7.3 Annealing ABS for Better Durability (Optional)</h2>
+<p>Annealing relieves internal stresses in ABS, improving dimensional stability and impact resistance. Skip this step if your fit is already on the tight side — annealing may tighten stud fit by ~0.05 mm.</p>
+
+<ol class="steps">
+<li><span class="num"><span class="step-circle">1</span></span><div class="text"><strong>Preheat oven to 80°C (176°F).</strong> Do not exceed 85°C — ABS softens above 95°C.</div></li>
+<li><span class="num"><span class="step-circle">2</span></span><div class="text"><strong>Place pieces flat on a ceramic tile or glass baking dish.</strong> Do not stack pieces on top of each other.</div></li>
+<li><span class="num"><span class="step-circle">3</span></span><div class="text"><strong>Bake for 1 hour</strong> with oven door closed throughout.</div></li>
+<li><span class="num"><span class="step-circle">4</span></span><div class="text"><strong>Turn oven off and let cool inside for 2 hours.</strong> Do not open the door. Slow cooling prevents warping.</div></li>
+<li><span class="num"><span class="step-circle">5</span></span><div class="text"><strong>Remove and test fit.</strong> Pieces should feel slightly more rigid and dimensionally stable.</div></li>
+</ol>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 8 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">8</span><span class="chapter-title">Using Your Printed Bricks</span><div class="chapter-line"></div></div>
+
+<h2>8.1 Connecting Bricks</h2>
+<table>
+<thead><tr><th>Connection Type</th><th>How It Works</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Stud-to-tube</td><td>Studs on top of one brick press into hollow tubes on the underside of the brick above</td><td>Primary connection — should click firmly into place</td></tr>
+<tr><td>Stud-to-anti-stud</td><td>Studs fit into the open centers of 1×1 bricks and round plates</td><td>Works identically to real LEGO</td></tr>
+<tr><td>Plate stacking</td><td>3 plates = 1 brick height (3 × 3.2 mm = 9.6 mm)</td><td>Useful for building with thin layers and fine detail</td></tr>
+<tr><td>Technic pin/axle</td><td>Axles and pins slide through Technic holes</td><td>May need light sanding on first use if tight</td></tr>
+</tbody>
+</table>
+
+<h2>8.2 Mixing with Real LEGO</h2>
+<p>Calibrated printed bricks connect seamlessly with genuine LEGO bricks. Use printed bricks as:</p>
+<ul>
+<li><strong>Replacements</strong> for lost or missing LEGO pieces</li>
+<li><strong>Custom colors</strong> — print in any filament color not available in LEGO</li>
+<li><strong>Large builds</strong> — supplement your LEGO collection for big projects at a fraction of the cost</li>
+<li><strong>Uncommon or discontinued pieces</strong> — rare LEGO parts available as printable files</li>
+</ul>
+
+<table>
+<thead><tr><th>Application</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td>Display models and dioramas</td><td class="good">Excellent — use freely</td></tr>
+<tr><td>Large baseplates and walls</td><td class="good">Excellent — print large plates cheaply</td></tr>
+<tr><td>High-stress structural joints</td><td class="caution">Prefer real LEGO at corners and key load points</td></tr>
+<tr><td>Technic mechanisms</td><td class="caution">ABS or PETG only — PLA too brittle for moving Technic</td></tr>
+<tr><td>Minifigure accessories</td><td class="good">Great — small pieces print accurately</td></tr>
+<tr><td>MOC (My Own Creation) builds</td><td class="good">Excellent — unlimited design freedom</td></tr>
+</tbody>
+</table>
+
+<h2>8.3 Care &amp; Storage</h2>
+<table>
+<thead><tr><th>Topic</th><th>Guideline</th></tr></thead>
+<tbody>
+<tr><td>Cleaning</td><td>Wash with mild soap and warm (not hot) water. Dry completely before connecting. No dishwasher.</td></tr>
+<tr><td>Heat exposure</td><td>Keep away from prolonged direct sunlight. ABS safe to 95°C, PETG to 80°C, PLA to 60°C only.</td></tr>
+<tr><td>UV degradation</td><td>PLA yellows and becomes brittle in UV within months. ABS and PETG are more UV resistant. Apply UV-resistant clear coat for outdoor use.</td></tr>
+<tr><td>Storage</td><td>Store in the same containers as real LEGO. Keep PLA in low-humidity environment — it absorbs moisture and becomes brittle.</td></tr>
+<tr><td>Sorting</td><td>Organize by category matching the file folder structure: bricks, plates, technic, tiles, duplo.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 9 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">9</span><span class="chapter-title">Troubleshooting Guide</span><div class="chapter-line"></div></div>
+
+<table>
+<thead><tr><th style="width:28%;">Problem</th><th style="width:30%;">Likely Cause</th><th style="width:42%;">Solution</th></tr></thead>
+<tbody>
+<tr>
+  <td class="bad">Studs cannot enter tubes — too tight</td>
+  <td>Flow rate too high or elephant foot on base</td>
+  <td>Reduce flow rate by 2–3%. Check for flared base and re-calibrate Z-offset upward 0.05 mm.</td>
+</tr>
+<tr>
+  <td class="bad">Studs fall out — too loose</td>
+  <td>Under-extrusion or flow rate too low</td>
+  <td>Increase flow rate by 2–3%. Check for partial nozzle clog. Increase nozzle temp 5°C.</td>
+</tr>
+<tr>
+  <td class="caution">Stud tips have blobs or strings</td>
+  <td>Retraction settings, stringing</td>
+  <td>Increase retraction distance 0.5 mm. Enable wipe on retract. Increase travel speed to 150 mm/s.</td>
+</tr>
+<tr>
+  <td class="bad">ABS warping off bed</td>
+  <td>Cooling too fast, insufficient adhesion</td>
+  <td>Raise bed to 110°C. Keep enclosure closed. Add 8 mm brim. Disable all cooling fan.</td>
+</tr>
+<tr>
+  <td class="bad">Layers splitting apart</td>
+  <td>Nozzle temp too low, speed too high</td>
+  <td>Raise nozzle temp 5°C. Reduce print speed to 30 mm/s. Check for drafts near the printer.</td>
+</tr>
+<tr>
+  <td class="caution">Rough stud surface</td>
+  <td>Layer height too coarse, speed too fast</td>
+  <td>Switch to 0.10 mm layer height. Reduce outer wall speed to 20 mm/s.</td>
+</tr>
+<tr>
+  <td class="caution">Technic holes are oval not round</td>
+  <td>Speed too fast for curves</td>
+  <td>Reduce outer wall speed to 20 mm/s. Increase wall count to 5. Check flow rate.</td>
+</tr>
+<tr>
+  <td class="caution">Infill visible through top surface</td>
+  <td>Too few top layers</td>
+  <td>Increase top solid layers to 6 or 7. Essential for tiles.</td>
+</tr>
+<tr>
+  <td class="bad">Plate lifts during print</td>
+  <td>Small footprint, poor adhesion</td>
+  <td>Add 4 mm brim. Clean PEI sheet with isopropyl alcohol. Increase first layer width to 0.44 mm.</td>
+</tr>
+<tr>
+  <td class="caution">Brick height slightly off</td>
+  <td>Layer height not a LEGO-compatible value</td>
+  <td>Switch to exactly 0.10 mm or 0.20 mm. Avoid 0.12 mm, 0.15 mm, or 0.16 mm.</td>
+</tr>
+<tr>
+  <td class="bad">PLA studs break after 10–20 uses</td>
+  <td>PLA is inherently too brittle</td>
+  <td>Switch to PETG or ABS. PLA stud breakage is expected — use PLA for display builds only.</td>
+</tr>
+<tr>
+  <td class="caution">Flash Studio shows "older slicer" warning</td>
+  <td>File metadata mismatch</td>
+  <td>This is cosmetic only. Click OK or Retry to dismiss. Files load correctly.</td>
+</tr>
+<tr>
+  <td class="bad">Flash Studio crashes on opening a file</td>
+  <td>Invalid 3MF format</td>
+  <td>Use File → Import (not File → Open). Re-run the conversion script if needed.</td>
+</tr>
+<tr>
+  <td class="bad">Print stops mid-print (ABS)</td>
+  <td>Chamber overheating, thermal protection</td>
+  <td>Ensure chamber ventilation not blocked. Reduce chamber target to 45°C. Check AD5X chamber fan.</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="page-break"></div>
+
+<!-- CHAPTER 10 -->
+<div class="content">
+<div class="chapter"><span class="chapter-num">10</span><span class="chapter-title">Quick Reference Card</span><div class="chapter-line"></div></div>
+<p>Screenshot or print this page and keep it at your printer.</p>
+
+<div class="qref">
+<div class="qref-title">&#127381; LEGO Bricks — AD5X Quick Settings Card</div>
+
+<table style="border-collapse:separate; border-spacing:12px; width:100%;">
+<tr>
+<td style="vertical-align:top; width:50%; background:#f8f9fa; border-radius:8px; padding:14px; border:1px solid #ddd;">
+  <div class="qref-head">&#9989; Always Use These Settings</div>
+  <table style="margin:0;">
+    <tr><td>Layer Height</td><td><span class="val">0.10 mm</span></td></tr>
+    <tr><td>Wall Count</td><td><span class="val">4</span></td></tr>
+    <tr><td>Top / Bottom Layers</td><td><span class="val">5</span></td></tr>
+    <tr><td>Infill</td><td><span class="val">40 – 60%</span></td></tr>
+    <tr><td>Outer Wall Speed</td><td><span class="val">25 mm/s</span></td></tr>
+    <tr><td>Scale</td><td><span class="val">100% (never change)</span></td></tr>
+    <tr><td>Supports</td><td><span class="val">OFF</span></td></tr>
+    <tr><td>Import method</td><td><span class="val">File → Import</span></td></tr>
+  </table>
+</td>
+<td style="vertical-align:top; width:50%; padding-left:0;">
+  <div style="background:#1e1e2e; border-radius:8px; padding:14px;">
+  <div style="font-size:8.5pt; font-weight:bold; letter-spacing:1px; text-transform:uppercase; color:#a6e3a1; margin-bottom:10px;">&#127777;&#65039; Temperatures</div>
+  <table style="font-size:9pt; color:#cdd6f4; font-family:Courier New, monospace; margin:0;">
+    <tr style="background:#0057a8;"><td colspan="2" style="color:#fff; font-weight:bold; border-radius:4px; padding:3px 8px;">ABS</td></tr>
+    <tr><td style="color:#89b4fa;">Nozzle</td><td style="color:#a6e3a1; text-align:right;">240–250°C</td></tr>
+    <tr><td style="color:#89b4fa;">Bed</td><td style="color:#a6e3a1; text-align:right;">100–110°C</td></tr>
+    <tr style="background:#006400;"><td colspan="2" style="color:#fff; font-weight:bold; border-radius:4px; padding:3px 8px;">PETG</td></tr>
+    <tr><td style="color:#89b4fa;">Nozzle</td><td style="color:#a6e3a1; text-align:right;">230–240°C</td></tr>
+    <tr><td style="color:#89b4fa;">Bed</td><td style="color:#a6e3a1; text-align:right;">80–85°C</td></tr>
+    <tr style="background:#856404;"><td colspan="2" style="color:#fff; font-weight:bold; border-radius:4px; padding:3px 8px;">PLA</td></tr>
+    <tr><td style="color:#89b4fa;">Nozzle</td><td style="color:#a6e3a1; text-align:right;">200–215°C</td></tr>
+    <tr><td style="color:#89b4fa;">Bed</td><td style="color:#a6e3a1; text-align:right;">55–60°C</td></tr>
+  </table>
+  </div>
+</td>
+</tr>
+</table>
+
+<div style="margin-top:16px; padding:12px; background:#f8f9fa; border-radius:8px; border:1px solid #ddd;">
+  <div class="qref-head" style="margin-bottom:10px;">&#128270; Fit Adjustment — Flow Rate (Process → Advanced)</div>
+  <table style="margin:0; font-size:9.5pt;">
+    <tr>
+      <td style="background:#fdecea; border-radius:6px; padding:10px 14px; text-align:center;"><strong style="color:#721c24;">Too Tight</strong><br>Decrease flow −2%<br><small>Try 98%</small></td>
+      <td style="width:20px;"></td>
+      <td style="background:#e8f5e9; border-radius:6px; padding:10px 14px; text-align:center;"><strong style="color:#155724;">&#10003; Perfect</strong><br>Satisfying snap<br><small>Keep current %</small></td>
+      <td style="width:20px;"></td>
+      <td style="background:#fdecea; border-radius:6px; padding:10px 14px; text-align:center;"><strong style="color:#721c24;">Too Loose</strong><br>Increase flow +2%<br><small>Try 102%</small></td>
+    </tr>
+  </table>
+</div>
+
+<div style="margin-top:12px; font-size:9pt; color:#666; padding:10px 14px; background:#fff8e1; border-radius:6px; border-left:4px solid #ffc107;">
+  <strong>First print calibration sequence:</strong> Import Brick_2_x_4.3mf &rarr; print with PETG at 235°C / 80°C bed &rarr; test fit with real LEGO 2×4 &rarr; adjust flow rate until snap feels identical to real LEGO &rarr; save profile &rarr; batch print.
+</div>
+</div>
+
+<div class="foot">
+<span class="foot-l">LEGO-Compatible Bricks Print &amp; Use Manual &nbsp;·&nbsp; Flashforge AD5X &nbsp;·&nbsp; Flash Studio 1.7.8</span>
+<span class="foot-r">PrintableBricks.com &nbsp;·&nbsp; v1.0 June 2026</span>
+</div>
+</div>
+
+</body>
+</html>

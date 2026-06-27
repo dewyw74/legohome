@@ -1,0 +1,452 @@
+const fs = require('fs');
+const path = require('path');
+
+const BASE = __dirname;
+const RB_DIR = path.join(BASE, 'rb_data');
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+  return lines.slice(1).map(line => {
+    const vals = [];
+    let cur = '', inQ = false;
+    for (const ch of line) {
+      if (ch === '"') inQ = !inQ;
+      else if (ch === ',' && !inQ) { vals.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    vals.push(cur.trim());
+    return Object.fromEntries(headers.map((h, i) => [h, (vals[i] || '').replace(/"/g, '')]));
+  });
+}
+
+function loadLibrary() {
+  const rows = parseCSV(fs.readFileSync(path.join(BASE, 'parts_matched.csv'), 'utf8'));
+  const parts = new Set(rows.map(r => r.part_num).filter(Boolean));
+  // Also include ldraw filenames directly (they are part numbers by design)
+  const ldrawDir = path.join(BASE, 'lego', 'ldraw');
+  for (const f of fs.readdirSync(ldrawDir)) {
+    if (f.endsWith('.3mf')) parts.add(f.replace('.3mf', '').toLowerCase());
+  }
+  console.log(`Library: ${parts.size} printable part numbers loaded`);
+  return parts;
+}
+
+const libraryParts = loadLibrary();
+
+function loadSets() {
+  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'sets.csv'), 'utf8'));
+  const filtered = rows.filter(r => parseInt(r.year) < 2020);
+  console.log(`Sets: ${filtered.length} legacy sets (pre-2020) from ${rows.length} total`);
+  return filtered;
+}
+
+function loadThemes() {
+  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'themes.csv'), 'utf8'));
+  const map = {};
+  for (const r of rows) map[r.id] = r.name;
+  return map;
+}
+
+function loadInventories() {
+  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventories.csv'), 'utf8'));
+  const map = {};
+  for (const r of rows) {
+    if (!map[r.set_num]) map[r.set_num] = [];
+    map[r.set_num].push(r.id);
+  }
+  return map;
+}
+
+function loadInventoryParts() {
+  console.log('Loading inventory_parts.csv (large file, please wait)...');
+  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventory_parts.csv'), 'utf8'));
+  const map = {};
+  for (const r of rows) {
+    if (r.is_spare === 't') continue;
+    if (!map[r.inventory_id]) map[r.inventory_id] = new Set();
+    map[r.inventory_id].add(r.part_num);
+  }
+  console.log(`inventory_parts: ${rows.length} rows loaded`);
+  return map;
+}
+
+function loadPartNames() {
+  const rows = parseCSV(fs.readFileSync(path.join(BASE, 'parts.csv'), 'utf8'));
+  const map = new Map();
+  for (const r of rows) if (r.part_num && r.name) map.set(r.part_num, r.name);
+  return map;
+}
+
+function scoreSets(sets, themes, inventories, invParts, library) {
+  const scored = [];
+  for (const s of sets) {
+    const invIds = inventories[s.set_num] || [];
+    const allParts = new Set();
+    for (const id of invIds) {
+      const parts = invParts[id];
+      if (parts) for (const p of parts) allParts.add(p);
+    }
+    const have = [], need = [];
+    for (const p of allParts) {
+      const noprint = p.replace(/pr\d+.*$/i, '');
+      const noassy  = p.replace(/(?:[a-z]*)c\d+$/i, '');
+      const nopat   = p.replace(/pat\d+$/i, '');
+      if (library.has(p) || library.has(noprint) || library.has(noassy) || library.has(nopat)) {
+        have.push(p);
+      } else {
+        need.push(p);
+      }
+    }
+    const pct = allParts.size > 0 ? Math.round(have.length / allParts.size * 100) : 0;
+    const legoNum = s.set_num.replace(/-\d+$/, '');
+    scored.push({
+      setNum: s.set_num, legoNum, name: s.name, theme: themes[s.theme_id] || 'Unknown',
+      year: parseInt(s.year), totalParts: allParts.size, printableParts: have.length, pct,
+      rbUrl: `https://rebrickable.com/sets/${s.set_num}/`,
+      legoUrl: `https://brickset.com/sets/${encodeURIComponent(legoNum)}`,
+      img: s.img_url || '', have, need
+    });
+  }
+  scored.sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name));
+  return scored;
+}
+
+const sets = loadSets();
+const themes = loadThemes();
+const inventories = loadInventories();
+const invParts = loadInventoryParts();
+const partNames = loadPartNames();
+const scoredSets = scoreSets(sets, themes, inventories, invParts, libraryParts);
+
+console.log(`Scored ${scoredSets.length} sets`);
+scoredSets.slice(0, 3).forEach(s => console.log(`  ${s.setNum} "${s.name}" — ${s.pct}% (${s.printableParts}/${s.totalParts})`));
+
+function generateHTML(scoredSets, opts, partNames) {
+  const { title, subtitle, headerBg, accentColor, chipActiveBg, tagBg, tagColor, outputLabel } = opts;
+  const themeList = [...new Set(scoredSets.map(s => s.theme))].sort();
+  const total = scoredSets.length;
+  const avg = Math.round(scoredSets.reduce((s, x) => s + x.pct, 0) / total);
+  const top = scoredSets[0];
+  const withAny = scoredSets.filter(s => s.pct > 0).length;
+
+  const themeOptions = themeList.map(t => {
+    const safe = t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    return `<option value="${safe}">${safe}</option>`;
+  }).join('');
+
+  const usedParts = new Set();
+  for (const s of scoredSets) { for (const p of s.have) usedParts.add(p); for (const p of s.need) usedParts.add(p); }
+  const pnames = {};
+  for (const p of usedParts) { const n = partNames.get(p); if (n) pnames[p] = n; }
+
+  const dataJson = JSON.stringify(scoredSets.map(s => ({
+    n: s.legoNum, rb: s.setNum, m: s.name, t: s.theme, y: s.year,
+    p: s.totalParts, r: s.printableParts, c: s.pct, u: s.legoUrl, rb_u: s.rbUrl,
+    img: s.img, h: s.have, nd: s.need
+  })));
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background: #f0f0f0; }
+  .header { background: ${headerBg}; color: #fff; padding: 20px 32px; }
+  .header h1 { font-size: 24px; margin-bottom: 4px; }
+  .header .sub { color: #aaa; font-size: 13px; }
+  .manual-btn { display: inline-block; margin-top: 10px; padding: 6px 14px; background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; font-size: 12px; text-decoration: none; cursor: pointer; }
+  .manual-btn:hover { background: rgba(255,255,255,0.25); }
+  .stats { display: flex; gap: 32px; margin-top: 14px; flex-wrap: wrap; }
+  .stat .val { font-size: 26px; font-weight: bold; color: ${accentColor}; }
+  .stat .lbl { font-size: 10px; color: #aaa; text-transform: uppercase; }
+  .controls { background: #fff; padding: 10px 32px; border-bottom: 2px solid #ddd; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+  .controls-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .controls label { font-size: 11px; font-weight: bold; color: #555; white-space: nowrap; }
+  .theme-select { padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 11px; min-width: 200px; max-width: 320px; background: #fff; cursor: pointer; }
+  .pagination-row { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+  .pagination-row button { padding: 3px 12px; border: 1px solid #ccc; border-radius: 4px; background: #f5f5f5; cursor: pointer; font-size: 11px; }
+  .pagination-row button:disabled { opacity: 0.4; cursor: default; }
+  .pagination-row button:not(:disabled):hover { background: #e0e0e0; }
+  #pageInfo { font-size: 11px; color: #666; }
+  .search-box { padding: 4px 10px; border: 1px solid #ccc; border-radius: 12px; font-size: 11px; width: 200px; }
+  .content { padding: 16px 32px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  thead tr { background: #f5f5f5; }
+  th { padding: 8px 10px; text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #555; border-bottom: 2px solid #ddd; cursor: pointer; user-select: none; white-space: nowrap; }
+  th:hover { background: #e8e8e8; }
+  td { padding: 6px 10px; border-bottom: 1px solid #eee; vertical-align: middle; }
+  tr:hover { background: #fafafa; }
+  td.rank { color: #bbb; font-size: 11px; width: 40px; }
+  td.setnum { white-space: nowrap; }
+  td.setnum a.lego-link { font-family: monospace; font-weight: bold; color: ${chipActiveBg}; text-decoration: none; display: block; }
+  td.setnum a.lego-link:hover { text-decoration: underline; }
+  td.setnum a.rb-link { font-family: monospace; font-size: 10px; color: #999; text-decoration: none; display: block; margin-top: 1px; }
+  td.setnum a.rb-link:hover { color: #555; text-decoration: underline; }
+  td.setname { font-weight: 600; max-width: 260px; }
+  td.year { color: #888; }
+  td.parts, td.printable { text-align: right; color: #555; }
+  .theme-tag { font-size: 10px; padding: 2px 7px; background: ${tagBg}; color: ${tagColor}; border-radius: 10px; white-space: nowrap; }
+  .bar-wrap { display: flex; align-items: center; gap: 6px; min-width: 120px; }
+  .bar { height: 10px; border-radius: 5px; min-width: 2px; }
+  .pct-label { font-weight: bold; font-size: 11px; white-space: nowrap; }
+  .empty { text-align: center; padding: 40px; color: #aaa; }
+  .footer { text-align: center; padding: 20px; color: #888; font-size: 11px; }
+  td.setname a { color: inherit; text-decoration: none; cursor: pointer; }
+  td.setname a:hover { text-decoration: underline; color: ${chipActiveBg}; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; overflow-y: auto; }
+  .modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; }
+  .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 800px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.3); }
+  .modal-header { background: ${headerBg}; color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 16px; }
+  .modal-header img { width: 80px; height: 60px; object-fit: contain; background: #fff; border-radius: 6px; padding: 4px; flex-shrink: 0; }
+  .modal-header .modal-title { flex: 1; }
+  .modal-header .modal-title h2 { font-size: 16px; margin-bottom: 4px; }
+  .modal-header .modal-title .modal-meta { font-size: 12px; color: #aaa; }
+  .modal-close { background: rgba(255,255,255,0.2); border: none; color: #fff; font-size: 18px; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; line-height: 30px; text-align: center; flex-shrink: 0; }
+  .modal-close:hover { background: rgba(255,255,255,0.35); }
+  .modal-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .part-col { padding: 16px; }
+  .part-col:first-child { border-right: 1px solid #eee; }
+  .part-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid; }
+  .part-col.have h3 { color: #27ae60; border-color: #27ae60; }
+  .part-col.need h3 { color: #e74c3c; border-color: #e74c3c; }
+  .part-list { list-style: none; max-height: 400px; overflow-y: auto; }
+  .part-list li { padding: 4px 0; border-bottom: 1px solid #f5f5f5; font-size: 11px; display: flex; gap: 8px; }
+  .part-list li .pnum { font-family: monospace; color: #888; flex-shrink: 0; }
+  .part-list li .pname { color: #333; }
+  .modal-footer { padding: 12px 20px; background: #f8f8f8; border-top: 1px solid #eee; display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-footer a { font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; }
+  .modal-footer a.rb-btn { background: #e8f0fe; color: #1a73e8; }
+  .modal-footer a.bs-btn { background: #fff3e0; color: #e65100; }
+  @media print {
+    body { background: #fff; }
+    .controls { display: none; }
+    .header { background: ${headerBg} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🧱 ${title}</h1>
+  <div class="sub">${subtitle}</div>
+  <a class="manual-btn" href="LEGO_Print_Manual_AD5X.pdf" target="_blank">📄 Open Print Manual</a>
+  <a class="manual-btn" href="https://www.lego.com/en-us/service/buildinginstructions" target="_blank">🧱 Official Build Instructions</a>
+  <div class="stats">
+    <div class="stat"><div class="val">${total}</div><div class="lbl">Total Sets</div></div>
+    <div class="stat"><div class="val">${withAny}</div><div class="lbl">Any Printable Parts</div></div>
+    <div class="stat"><div class="val">${avg}%</div><div class="lbl">Avg Printability</div></div>
+    <div class="stat"><div class="val">${top.pct}%</div><div class="lbl">Best Match</div></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="controls-row">
+    <label>THEME:</label>
+    <select class="theme-select" id="themeSelect" onchange="filterTheme(this.value)">
+      <option value="__all__">All Themes</option>
+      ${themeOptions}
+    </select>
+    <input class="search-box" id="searchBox" placeholder="Search set name or number..." oninput="onSearch(this.value)">
+    <button id="prevBtn" onclick="prevPage()" disabled style="margin-left:auto">← Prev</button>
+    <span id="pageInfo"></span>
+    <button id="nextBtn" onclick="nextPage()">Next →</button>
+  </div>
+</div>
+
+<div class="content">
+<table id="setTable">
+  <thead>
+    <tr>
+      <th onclick="doSort('rank')">#</th>
+      <th onclick="doSort('n')">Set #</th>
+      <th onclick="doSort('m')">Name</th>
+      <th onclick="doSort('t')">Theme</th>
+      <th onclick="doSort('y')">Year</th>
+      <th onclick="doSort('p')" title="Unique part types in set">Parts</th>
+      <th onclick="doSort('r')" title="Parts you can print">Printable</th>
+      <th onclick="doSort('c')">Printability %</th>
+    </tr>
+  </thead>
+  <tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<div class="footer">${outputLabel} · ${total} sets · Generated ${new Date().toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'})}</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <img id="modalImg" src="" alt="">
+      <div class="modal-title">
+        <h2 id="modalName"></h2>
+        <div class="modal-meta" id="modalMeta"></div>
+      </div>
+      <button class="modal-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="part-col have">
+        <h3 id="haveTitle">Can Print (0)</h3>
+        <ul class="part-list" id="haveList"></ul>
+      </div>
+      <div class="part-col need">
+        <h3 id="needTitle">Need to Buy (0)</h3>
+        <ul class="part-list" id="needList"></ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <a id="modalRbLink" class="rb-link rb-btn" target="_blank">View on Rebrickable</a>
+      <a id="modalBsLink" class="lego-link bs-btn" target="_blank">View on Brickset</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = ${dataJson};
+const PNAMES = ${JSON.stringify(pnames)};
+const PAGE_SIZE = 150;
+let filtered = DATA;
+let currentPage = 0;
+let sortKey = 'c';
+let sortDir = -1;
+let activeTheme = '__all__';
+let searchTerm = '';
+
+function pctColor(c) { return c >= 50 ? '#27ae60' : c >= 20 ? '#e67e22' : '#e74c3c'; }
+
+function renderRows() {
+  const start = currentPage * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+  const tbody = document.getElementById('tableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">No sets match your filters.</td></tr>';
+    document.getElementById('pageInfo').textContent = '0 sets';
+    document.getElementById('prevBtn').disabled = true;
+    document.getElementById('nextBtn').disabled = true;
+    return;
+  }
+  tbody.innerHTML = slice.map((s, i) => {
+    const rank = start + i + 1;
+    const c = pctColor(s.c);
+    const bw = Math.max(s.c, 1);
+    const safeTheme = s.t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const safeName = s.m.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    return \`<tr>
+      <td class="rank">\${rank}</td>
+      <td class="setnum"><a class="lego-link" href="\${s.u}" target="_blank" title="View on Brickset">\${s.n}</a><a class="rb-link" href="\${s.rb_u}" target="_blank" title="View on Rebrickable">\${s.rb}</a></td>
+      <td class="setname"><a onclick="showDetail(\${DATA.indexOf(s)})">\${safeName}</a></td>
+      <td class="theme"><span class="theme-tag">\${safeTheme}</span></td>
+      <td class="year">\${s.y}</td>
+      <td class="parts">\${s.p}</td>
+      <td class="printable">\${s.r}</td>
+      <td class="pct-cell">
+        <div class="bar-wrap">
+          <div class="bar" style="width:\${bw}%;background:\${c}"></div>
+          <span class="pct-label" style="color:\${c}">\${s.c}%</span>
+        </div>
+      </td>
+    </tr>\`;
+  }).join('');
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+  document.getElementById('pageInfo').textContent = \`Page \${currentPage + 1} of \${totalPages} · \${total} sets\`;
+  document.getElementById('prevBtn').disabled = currentPage === 0;
+  document.getElementById('nextBtn').disabled = currentPage >= totalPages - 1;
+}
+
+function applyFilters() {
+  const term = searchTerm.toLowerCase();
+  filtered = DATA.filter(s => {
+    const themeMatch = activeTheme === '__all__' || s.t === activeTheme;
+    const searchMatch = !term || s.m.toLowerCase().includes(term) || s.n.toLowerCase().includes(term) || s.rb.toLowerCase().includes(term);
+    return themeMatch && searchMatch;
+  });
+  applySort();
+}
+
+function applySort() {
+  const numKeys = ['y','p','r','c'];
+  filtered = [...filtered].sort((a, b) => {
+    if (sortKey === 'rank') return 0;
+    const av = a[sortKey], bv = b[sortKey];
+    if (numKeys.includes(sortKey)) return sortDir * (bv - av);
+    return sortDir * String(av).localeCompare(String(bv));
+  });
+  currentPage = 0;
+  renderRows();
+}
+
+function filterTheme(theme) {
+  activeTheme = theme;
+  applyFilters();
+}
+
+function onSearch(val) {
+  searchTerm = val;
+  applyFilters();
+}
+
+function doSort(key) {
+  if (sortKey === key) { sortDir *= -1; } else { sortKey = key; sortDir = -1; }
+  applySort();
+}
+
+function prevPage() { if (currentPage > 0) { currentPage--; renderRows(); window.scrollTo(0, 0); } }
+function nextPage() { const tp = Math.ceil(filtered.length / PAGE_SIZE); if (currentPage < tp - 1) { currentPage++; renderRows(); window.scrollTo(0, 0); } }
+
+function makePartList(nums) {
+  if (!nums || !nums.length) return '<li style="color:#aaa;font-size:11px">None</li>';
+  return nums.slice().sort().map(p => {
+    const name = PNAMES[p] || '';
+    return \`<li><span class="pnum">\${p}</span><span class="pname">\${name}</span></li>\`;
+  }).join('');
+}
+
+function showDetail(dataIdx) {
+  const s = DATA[dataIdx];
+  document.getElementById('modalImg').src = s.img || '';
+  document.getElementById('modalName').textContent = s.m;
+  document.getElementById('modalMeta').textContent = \`\${s.y} · \${s.t} · \${s.p} parts · \${s.c}% printable\`;
+  document.getElementById('haveTitle').textContent = \`Can Print (\${(s.h||[]).length})\`;
+  document.getElementById('needTitle').textContent = \`Need to Buy (\${(s.nd||[]).length})\`;
+  document.getElementById('haveList').innerHTML = makePartList(s.h);
+  document.getElementById('needList').innerHTML = makePartList(s.nd);
+  document.getElementById('modalRbLink').href = s.rb_u;
+  document.getElementById('modalBsLink').href = s.u;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function closeModal(e) { if (e.target === document.getElementById('modalOverlay')) closeDetail(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+renderRows();
+</script>
+</body>
+</html>`;
+}
+
+const html = generateHTML(scoredSets, {
+  title: 'LEGO Legacy Set Catalog Pre-2020',
+  subtitle: 'How much of each classic LEGO set you can 3D print from your local library',
+  headerBg: '#2c1810',
+  accentColor: '#f39c12',
+  chipActiveBg: '#c0392b',
+  tagBg: '#fdf3e7',
+  tagColor: '#7d3c17',
+  outputLabel: 'LEGO Legacy Set Catalog · Pre-2020'
+}, partNames);
+
+fs.writeFileSync(path.join(BASE, 'catalog_legacy.html'), html, 'utf8');
+console.log(`\nWrote catalog_legacy.html`);
+console.log(`Sets: ${scoredSets.length} | Avg: ${Math.round(scoredSets.reduce((s,x)=>s+x.pct,0)/scoredSets.length)}%`);
