@@ -1,0 +1,14 @@
+# Large downloaded data files (regenerate with download_rb_data.js)
+rb_data/inventory_parts.csv
+
+# Runtime artifacts
+.env
+*.log
+*.checkpoint.json
+.printables_checkpoint.json
+.thingiverse_checkpoint.json
+.jina_checkpoint.json
+
+# IDE / OS
+.claude/
+nul
