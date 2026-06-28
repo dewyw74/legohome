@@ -1,171 +1,135 @@
-# Task 3 Brief: Parse and Join Rebrickable Data
+### Task 3: `fetch_printables.js` — Phase 2
 
-## Context
-Project: LEGO Set Printability Catalog  
-Base dir: `E:/Claude/3.Personal Projects/6-22-26/`  
-No git, no npm. Node.js built-ins only.
+**Files:**
+- Create: `fetch_printables.js`
 
-Tasks 1 & 2 are complete:
-- `rb_data/` contains sets.csv (2.5MB), inventories.csv (844KB), inventory_parts.csv (124MB), themes.csv (10KB)
-- `build_set_catalog.js` already exists with `parseCSV()` and `loadLibrary()` — DO NOT overwrite it, APPEND to it
+**Interfaces:**
+- Consumes: `httpGet`, `parseCsv`, `parseStl`, `build3mfFromStl` from `ldraw_utils.js`
+- Produces: `lego/ldraw/{part_num}.3mf` per match; `.printables_checkpoint.json`; `main(): Promise<number>`
 
-**CRITICAL**: `sets.csv` actual header is `set_num,name,year,theme_id,num_parts,img_url` (extra img_url column — harmless, access by name).
+- [ ] **Step 1: Discover the Printables GraphQL field name**
 
-## Your Job
-APPEND the following code to the END of `build_set_catalog.js`.
-
-## Code to Append
-
-```js
-// Load and filter sets (year >= 2020)
-function loadSets() {
-  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'sets.csv'), 'utf8'));
-  const filtered = rows.filter(r => parseInt(r.year) >= 2020);
-  console.log(`Sets: ${filtered.length} current sets (2020+) from ${rows.length} total`);
-  return filtered;
-}
-
-// Load themes — id → name map
-function loadThemes() {
-  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'themes.csv'), 'utf8'));
-  const map = {};
-  for (const r of rows) map[r.id] = r.name;
-  return map;
-}
-
-// Load inventories — set_num → [inventory_id, ...]
-function loadInventories() {
-  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventories.csv'), 'utf8'));
-  const map = {};
-  for (const r of rows) {
-    if (!map[r.set_num]) map[r.set_num] = [];
-    map[r.set_num].push(r.id);
-  }
-  return map;
-}
-
-// Load inventory_parts — inventory_id → Set<part_num> (unique parts only, skip spares)
-function loadInventoryParts() {
-  console.log('Loading inventory_parts.csv (large file, please wait)...');
-  const rows = parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventory_parts.csv'), 'utf8'));
-  const map = {};
-  for (const r of rows) {
-    if (r.is_spare === 't') continue; // skip spare parts
-    if (!map[r.inventory_id]) map[r.inventory_id] = new Set();
-    map[r.inventory_id].add(r.part_num);
-  }
-  console.log(`inventory_parts: ${rows.length} rows loaded`);
-  return map;
-}
-
-// Score each set
-function scoreSets(sets, themes, inventories, invParts, library) {
-  const scored = [];
-  for (const s of sets) {
-    const invIds = inventories[s.set_num] || [];
-    // Collect all unique part nums across all inventories for this set
-    const allParts = new Set();
-    for (const id of invIds) {
-      const parts = invParts[id];
-      if (parts) for (const p of parts) allParts.add(p);
-    }
-    const totalParts = allParts.size;
-    let printableParts = 0;
-    for (const p of allParts) {
-      if (library.has(p)) printableParts++;
-    }
-    const pct = totalParts > 0 ? Math.round(printableParts / totalParts * 100) : 0;
-    scored.push({
-      setNum: s.set_num,
-      name: s.name,
-      theme: themes[s.theme_id] || 'Unknown',
-      year: parseInt(s.year),
-      totalParts,
-      printableParts,
-      pct,
-      rbUrl: `https://rebrickable.com/sets/${s.set_num}/`
-    });
-  }
-  // Sort by pct descending, then name
-  scored.sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name));
-  return scored;
-}
-
-const sets = loadSets();
-const themes = loadThemes();
-const inventories = loadInventories();
-const invParts = loadInventoryParts();
-const scoredSets = scoreSets(sets, themes, inventories, invParts, libraryParts);
-
-console.log(`Scored ${scoredSets.length} sets`);
-console.log(`Top 3:`);
-scoredSets.slice(0, 3).forEach(s => console.log(`  ${s.setNum} "${s.name}" — ${s.pct}% (${s.printableParts}/${s.totalParts})`));
+```
+node -e "
+const https = require('https');
+const body = Buffer.from(JSON.stringify({ query: '{ __type(name:\"Query\"){ fields{ name } } }' }));
+const req = https.request({ hostname:'api.printables.com', path:'/graphql/', method:'POST',
+  headers:{'Content-Type':'application/json','Content-Length':body.length,'User-Agent':'Mozilla/5.0'}
+}, res => { const c=[]; res.on('data',d=>c.push(d)); res.on('end',()=>console.log(Buffer.concat(c).toString('utf8').slice(0,2000))); });
+req.write(body); req.end();
+"
 ```
 
-## Steps
-1. Append the code above to the END of `build_set_catalog.js` (do not overwrite)
-2. Run: `node "E:/Claude/3.Personal Projects/6-22-26/build_set_catalog.js"`
-   - NOTE: inventory_parts.csv is 124MB — this may take 30-60 seconds
-   - If it crashes with ENOMEM (out of memory), use the streaming fallback below
-3. Expected output shape:
-   ```
-   Library: 491 printable part numbers loaded
-   Sets: ~3000 current sets (2020+) from ~22000 total
-   Loading inventory_parts.csv (large file, please wait)...
-   inventory_parts: ~1000000 rows loaded
-   Scored ~3000 sets
-   Top 3:
-     XXXXX "Some Set Name" — XX% (X/X)
-     ...
-   ```
-4. Verify Top 3 shows reasonable sets with non-zero % printability
+Look for field names containing "print", "model", or "search". The list query is likely `printList` or `models`. Use whatever name appears in the schema output in Step 2.
 
-## Streaming Fallback (if ENOMEM)
-If `readFileSync` crashes on inventory_parts.csv, replace `loadInventoryParts()` with this async streaming version and wrap the bottom execution block in an async IIFE:
+- [ ] **Step 2: Test a search query with the discovered field name**
 
-```js
-const readline = require('readline');
+```
+node -e "
+const https = require('https');
+// Replace 'printList' below with the field name found in Step 1 if different
+const body = Buffer.from(JSON.stringify({ query: \`{ printList(query:\"LEGO 3001\",limit:3,ordering:\"-likes_count\") { items { id name likesCount stls { downloadUrl fileType name } } } }\` }));
+const req = https.request({ hostname:'api.printables.com', path:'/graphql/', method:'POST',
+  headers:{'Content-Type':'application/json','Content-Length':body.length,'User-Agent':'Mozilla/5.0'}
+}, res => { const c=[]; res.on('data',d=>c.push(d)); res.on('end',()=>{ const r=JSON.parse(Buffer.concat(c)); console.log(JSON.stringify(r,null,2).slice(0,2000)); }); });
+req.write(body); req.end();
+"
+```
 
-function loadInventoryPartsStream() {
-  return new Promise(resolve => {
-    const map = {};
-    const rl = readline.createInterface({ input: fs.createReadStream(path.join(RB_DIR, 'inventory_parts.csv')) });
-    let headers = null;
-    let count = 0;
-    rl.on('line', line => {
-      if (!headers) { headers = line.split(','); return; }
-      const vals = line.split(',');
-      const row = Object.fromEntries(headers.map((h, i) => [h, vals[i] || '']));
-      if (row.is_spare === 't') return;
-      if (!map[row.inventory_id]) map[row.inventory_id] = new Set();
-      map[row.inventory_id].add(row.part_num);
-      count++;
+Confirm: items array present with `stls[].downloadUrl`. Note actual field names and update `SEARCH_QUERY` in the script below if needed.
+
+- [ ] **Step 3: Create `fetch_printables.js`**
+
+```javascript
+'use strict';
+const fs    = require('fs');
+const path  = require('path');
+const https = require('https');
+const { httpGet, parseCsv, parseStl, build3mfFromStl } = require('./ldraw_utils');
+
+const BASE       = __dirname;
+const OUT_DIR    = path.join(BASE, 'lego', 'ldraw');
+const MISSING    = path.join(BASE, 'parts_missing.csv');
+const CHECKPOINT = path.join(BASE, '.printables_checkpoint.json');
+const DELAY_MS   = 600;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const loadCp = () => { try { return JSON.parse(fs.readFileSync(CHECKPOINT,'utf8')); } catch { return {}; } };
+const saveCp = cp => fs.writeFileSync(CHECKPOINT, JSON.stringify(cp, null, 2));
+
+function graphql(query) {
+  return new Promise((resolve, reject) => {
+    const body = Buffer.from(JSON.stringify({ query }));
+    const req = https.request({
+      hostname: 'api.printables.com', path: '/graphql/', method: 'POST',
+      headers: { 'Content-Type':'application/json', 'Content-Length':body.length, 'User-Agent':'Mozilla/5.0' }
+    }, res => {
+      const c = []; res.on('data', d => c.push(d));
+      res.on('end', () => { try { resolve(JSON.parse(Buffer.concat(c).toString('utf8'))); } catch(e){ reject(e); } });
+      res.on('error', reject);
     });
-    rl.on('close', () => { console.log(`inventory_parts: ${count} rows loaded`); resolve(map); });
+    req.on('error', reject); req.write(body); req.end();
   });
 }
+
+async function findStlUrl(part) {
+  const q = `LEGO ${part.part_num} ${part.name}`.replace(/['"]/g,' ').slice(0,100);
+  // If Step 2 revealed a different field name than 'printList', update it here
+  const data = await graphql(`{ printList(query:${JSON.stringify(q)},limit:5,ordering:"-likes_count") { items { id name likesCount stls { downloadUrl fileType name } } } }`);
+  const items = data?.data?.printList?.items || [];
+  for (const item of items) {
+    const stl = (item.stls||[]).find(s => s.fileType==='stl' || (s.name||'').toLowerCase().endsWith('.stl'));
+    if (stl?.downloadUrl) return stl.downloadUrl;
+  }
+  return null;
+}
+
+async function main() {
+  console.log('Phase 2: Printables.com');
+  const missing = parseCsv(MISSING).filter(p => !p.rb_category.toLowerCase().includes('duplo'));
+  const cp = loadCp();
+  const todo = missing.filter(p => !fs.existsSync(path.join(OUT_DIR,`${p.part_num}.3mf`)) && !cp[p.part_num]);
+  console.log(`To search: ${todo.length}`);
+
+  let done=0, notFound=0, errors=0;
+  for (const part of todo) {
+    await sleep(DELAY_MS);
+    try {
+      const url = await findStlUrl(part);
+      if (!url) { cp[part.part_num]='not_found'; notFound++; continue; }
+      const mesh = parseStl(await httpGet(url));
+      if (!mesh||mesh.tris.length===0) { cp[part.part_num]='not_found'; notFound++; continue; }
+      fs.writeFileSync(path.join(OUT_DIR,`${part.part_num}.3mf`), build3mfFromStl(part.name||part.part_num, mesh));
+      cp[part.part_num]='found'; done++;
+      process.stdout.write(`  [${done}] ${part.part_num}\r`);
+    } catch(e) {
+      errors++; cp[part.part_num]='error';
+      if (errors<=5) console.log(`\n  ERR ${part.part_num}: ${e.message.slice(0,60)}`);
+    }
+    if ((done+notFound+errors)%10===0) saveCp(cp);
+  }
+
+  saveCp(cp);
+  console.log(`\nPhase 2 done. Found: ${done} | Not found: ${notFound} | Errors: ${errors}`);
+  return done;
+}
+
+module.exports = { main };
+if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
 ```
 
-Then replace bottom execution block with:
-```js
-const sets = loadSets();
-const themes = loadThemes();
-const inventories = loadInventories();
+- [ ] **Step 4: Run Phase 2**
 
-(async () => {
-  const invParts = await loadInventoryPartsStream();
-  const scoredSets = scoreSets(sets, themes, inventories, invParts, libraryParts);
-  console.log(`Scored ${scoredSets.length} sets`);
-  console.log(`Top 3:`);
-  scoredSets.slice(0, 3).forEach(s => console.log(`  ${s.setNum} "${s.name}" — ${s.pct}% (${s.printableParts}/${s.totalParts})`));
-})();
+```
+node fetch_printables.js
 ```
 
-## Report File
-Write results to: `E:/Claude/3.Personal Projects/6-22-26/.superpowers/sdd/task-3-report.md`
+- [ ] **Step 5: Commit**
 
-Include:
-- Status: DONE / BLOCKED / NEEDS_CONTEXT
-- Full actual console output from running the script
-- Whether streaming fallback was needed
-- Top 3 sets with their percentages
+```bash
+git add fetch_printables.js
+git commit -m "feat: Phase 2 Printables.com GraphQL fetcher"
+```
+
+---
+

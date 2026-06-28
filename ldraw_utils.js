@@ -10,7 +10,7 @@ const IDENTITY = { r: [1,0,0,0,1,0,0,0,1], t: [0,0,0] };
 function httpGet(url, headers = {}) {
   return new Promise((resolve, reject) => {
     const mod = url.startsWith('https') ? https : http;
-    mod.get(url, { headers: { 'User-Agent': 'Mozilla/5.0', ...headers } }, res => {
+    const req = mod.get(url, { headers: { 'User-Agent': 'Mozilla/5.0', ...headers }, timeout: 30000 }, res => {
       if (res.statusCode === 301 || res.statusCode === 302)
         return httpGet(res.headers.location, headers).then(resolve).catch(reject);
       if (res.statusCode !== 200) return reject(new Error(`HTTP ${res.statusCode} for ${url}`));
@@ -19,6 +19,7 @@ function httpGet(url, headers = {}) {
       res.on('end', () => resolve(Buffer.concat(chunks)));
       res.on('error', reject);
     }).on('error', reject);
+    req.on('timeout', () => { req.destroy(new Error(`httpGet timed out: ${url.slice(0, 80)}`)); });
   });
 }
 

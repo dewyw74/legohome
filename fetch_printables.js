@@ -37,6 +37,7 @@ function graphql(query) {
       hostname: 'api.printables.com',
       path:     '/graphql/',
       method:   'POST',
+      timeout:  30000,
       headers:  {
         'Content-Type':   'application/json',
         'Content-Length': body.length,
@@ -54,6 +55,7 @@ function graphql(query) {
       res.on('error', reject);
     });
     req.on('error', reject);
+    req.on('timeout', () => { req.destroy(new Error('GraphQL request timed out')); });
     req.write(body);
     req.end();
   });
