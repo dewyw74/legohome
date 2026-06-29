@@ -61,17 +61,22 @@
   .modal-header .modal-title .modal-meta { font-size: 12px; color: #aaa; }
   .modal-close { background: rgba(255,255,255,0.2); border: none; color: #fff; font-size: 18px; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; line-height: 30px; text-align: center; flex-shrink: 0; }
   .modal-close:hover { background: rgba(255,255,255,0.35); }
-  .modal-body { padding: 16px; }
-  .part-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid; }
+  .modal-body { padding: 12px 16px 0; }
+  .part-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px solid; }
   .part-col.need h3 { color: #e74c3c; border-color: #e74c3c; }
-  .part-list { list-style: none; max-height: 400px; overflow-y: auto; }
-  .part-list li { padding: 4px 0; border-bottom: 1px solid #f5f5f5; font-size: 11px; display: flex; gap: 8px; }
-  .part-list li .pnum { font-family: monospace; color: #888; flex-shrink: 0; }
-  .part-list li .pname { color: #333; }
-  .modal-footer { padding: 12px 20px; background: #f8f8f8; border-top: 1px solid #eee; display: flex; gap: 10px; justify-content: flex-end; }
+  .part-list { list-style: none; max-height: 360px; overflow-y: auto; }
+  .part-list li { padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 11px; display: flex; align-items: center; gap: 8px; }
+  .part-list li .pnum a { font-family: monospace; color: #2980b9; text-decoration: none; font-size: 11px; }
+  .part-list li .pnum a:hover { text-decoration: underline; }
+  .part-list li .pname { color: #333; flex: 1; }
+  .part-list li .bl-link { font-size: 10px; color: #aaa; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+  .part-list li .bl-link:hover { color: #e74c3c; text-decoration: underline; }
+  .modal-footer { padding: 12px 20px; background: #f8f8f8; border-top: 1px solid #eee; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
   .modal-footer a { font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; }
   .modal-footer a.rb-btn { background: #e8f0fe; color: #1a73e8; }
   .modal-footer a.bs-btn { background: #fff3e0; color: #e65100; }
+  .modal-footer button.build-btn { font-size: 12px; padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer; background: #1a1a2e; color: #fff; margin-right: auto; }
+  .modal-footer button.build-btn:hover { background: #2c2c4e; }
   @media print {
     body { background: #fff; }
     .controls { display: none; }
@@ -148,14 +153,15 @@
       <button class="modal-close" onclick="closeDetail()">✕</button>
     </div>
     <div class="modal-body">
-      <div class="part-col need" style="grid-column:1/-1">
+      <div class="part-col need">
         <h3 id="needTitle">Need to Buy (0)</h3>
         <ul class="part-list" id="needList"></ul>
       </div>
     </div>
     <div class="modal-footer">
-      <a id="modalRbLink" class="rb-link rb-btn" target="_blank">View on Rebrickable</a>
-      <a id="modalBsLink" class="lego-link bs-btn" target="_blank">View on Brickset</a>
+      <button class="build-btn" onclick="showBuildGuide()">🖨 Build Guide</button>
+      <a id="modalRbLink" class="rb-btn" target="_blank">Rebrickable</a>
+      <a id="modalBsLink" class="bs-btn" target="_blank">Brickset</a>
     </div>
   </div>
 </div>
@@ -251,17 +257,25 @@ function doSort(key) {
 function prevPage() { if (currentPage > 0) { currentPage--; renderRows(); window.scrollTo(0, 0); } }
 function nextPage() { const tp = Math.ceil(filtered.length / PAGE_SIZE); if (currentPage < tp - 1) { currentPage++; renderRows(); window.scrollTo(0, 0); } }
 
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
 function makePartList(nums) {
-  if (!nums || !nums.length) return '<li style="color:#aaa;font-size:11px">None</li>';
+  if (!nums || !nums.length) return '<li style="color:#aaa;font-size:11px;padding:4px 0">None</li>';
   const pn = getPnames();
   return nums.slice().sort().map(p => {
-    const name = pn[p] || '';
-    return `<li><span class="pnum">${p}</span><span class="pname">${name}</span></li>`;
+    const name = esc(pn[p] || '');
+    const ep = esc(p);
+    const rbUrl = 'https://rebrickable.com/parts/' + encodeURIComponent(p) + '/';
+    const blUrl = 'https://www.bricklink.com/v2/catalog/catalogitem.page?P=' + encodeURIComponent(p);
+    return `<li><span class="pnum"><a href="${rbUrl}" target="_blank">${ep}</a></span><span class="pname">${name}</span><a class="bl-link" href="${blUrl}" target="_blank">BrickLink</a></li>`;
   }).join('');
 }
 
+let _currentSet = null;
+
 function showDetail(dataIdx) {
   const s = DATA[dataIdx];
+  _currentSet = s;
   document.getElementById('modalImg').src = s.img || '';
   document.getElementById('modalName').textContent = s.m;
   document.getElementById('modalMeta').textContent = `${s.y} · ${s.t} · ${s.p} unique parts · ${s.r} printable (${s.c}%)`;
@@ -272,6 +286,77 @@ function showDetail(dataIdx) {
   document.getElementById('modalBsLink').href = 'https://brickset.com/sets/' + encodeURIComponent(s.n);
   document.getElementById('modalOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
+}
+
+function showBuildGuide() {
+  const s = _currentSet;
+  if (!s) return;
+  const nd = getDets(s.i);
+  const pn = getPnames();
+  const instrUrl = 'https://www.lego.com/en-us/service/buildinginstructions/' + encodeURIComponent(s.n);
+  const rbUrl = 'https://rebrickable.com/sets/' + s.rb + '/';
+  const rows = nd.slice().sort().map(p => {
+    const name = esc(pn[p] || '');
+    const ep = esc(p);
+    const partRb = 'https://rebrickable.com/parts/' + encodeURIComponent(p) + '/';
+    const partBl = 'https://www.bricklink.com/v2/catalog/catalogitem.page?P=' + encodeURIComponent(p);
+    return `<tr><td><a href="${partRb}" target="_blank">${ep}</a></td><td>${name}</td><td><a href="${partBl}" target="_blank">BrickLink</a></td></tr>`;
+  }).join('');
+  const printable = s.p > 0 ? Math.round(s.r / s.p * 100) : 0;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<title>Build Guide – ${esc(s.m)}</title>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 13px; color: #222; max-width: 860px; margin: 0 auto; padding: 24px; }
+  .header { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #eee; }
+  .header img { width: 120px; height: 90px; object-fit: contain; border: 1px solid #eee; border-radius: 6px; background: #fafafa; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .meta { color: #666; font-size: 12px; margin-bottom: 10px; }
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; }
+  .stat { background: #f5f5f5; border-radius: 8px; padding: 8px 16px; text-align: center; }
+  .stat .val { font-size: 20px; font-weight: bold; color: #2980b9; }
+  .stat .lbl { font-size: 10px; color: #888; text-transform: uppercase; }
+  .actions { margin: 16px 0; display: flex; gap: 10px; flex-wrap: wrap; }
+  .actions a { padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: bold; }
+  .btn-lego { background: #e31e24; color: #fff; }
+  .btn-rb { background: #e8f0fe; color: #1a73e8; }
+  .btn-print { background: #f0f0f0; color: #333; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; color: #e74c3c; margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 2px solid #e74c3c; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #888; padding: 6px 8px; border-bottom: 2px solid #eee; }
+  td { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
+  td:first-child { font-family: monospace; white-space: nowrap; }
+  td a { color: #2980b9; text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  .none { color: #aaa; padding: 12px 0; }
+  @media print { .actions .btn-print { display: none; } }
+</style></head><body>
+<div class="header">
+  ${s.img ? `<img src="${esc(s.img)}" alt="">` : ''}
+  <div>
+    <h1>${esc(s.m)}</h1>
+    <div class="meta">Set ${esc(s.n)} &nbsp;·&nbsp; ${s.y} &nbsp;·&nbsp; ${esc(s.t)}</div>
+    <div class="stats">
+      <div class="stat"><div class="val">${s.p}</div><div class="lbl">Total Parts</div></div>
+      <div class="stat"><div class="val">${s.r}</div><div class="lbl">Can Print</div></div>
+      <div class="stat"><div class="val">${nd.length}</div><div class="lbl">Need to Buy</div></div>
+      <div class="stat"><div class="val">${printable}%</div><div class="lbl">Printable</div></div>
+    </div>
+  </div>
+</div>
+<div class="actions">
+  <a class="btn-lego" href="${instrUrl}" target="_blank">🧱 Build Instructions</a>
+  <a class="btn-rb" href="${rbUrl}" target="_blank">View on Rebrickable</a>
+  <a class="btn-print" href="#" onclick="window.print();return false;">🖨 Print This Page</a>
+</div>
+<h2>Parts to Buy (${nd.length})</h2>
+${nd.length === 0
+  ? '<p class="none">All parts in this set are printable!</p>'
+  : `<table><thead><tr><th>Part #</th><th>Name</th><th>Order</th></tr></thead><tbody>${rows}</tbody></table>`}
+<p style="color:#aaa;font-size:10px;margin-top:24px">Generated from LEGO 3D Print Library · ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}</p>
+</body></html>`;
+  const w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
 }
 
 function closeDetail() {
