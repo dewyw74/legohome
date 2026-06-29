@@ -10,10 +10,10 @@ const zlib  = require('zlib');
 const { IDENTITY, parseCsv: parsecsv, parseDat, build3mfFromLdraw, composeXform, applyXform } = require('./ldraw_utils');
 
 const BASE         = __dirname;
-const UNF_URL      = 'https://www.ldraw.org/library/unofficial/ldrawunf.zip';
+const UNF_URL      = 'https://library.ldraw.org/library/unofficial/ldrawunf.zip';
 const ZIP_PATH     = path.join(BASE, 'ldraw_unofficial.zip');
 const OUT_TXT      = path.join(BASE, 'ldraw_unofficial_parts.txt');
-const MISSING_CSV  = path.join(BASE, 'parts_missing_printable.csv');
+const MISSING_CSV  = path.join(BASE, 'parts_missing.csv');
 const OFFICIAL_TXT = path.join(BASE, 'ldraw_parts.txt');
 const OUT_DIR      = path.join(BASE, 'lego', 'ldraw');
 
@@ -126,9 +126,21 @@ function lookupDat(ref, zip) {
   return null;
 }
 
+// ── Stem candidates for variant parts ────────────────────────────────────────
+
+function stemCandidates(partNum) {
+  const noPr   = partNum.replace(/(?:pr|pat)\d+.*$/i, '');
+  const noComp = partNum.replace(/c\d+$/i, '');
+  const noBoth = noPr.replace(/c\d+$/i, '');
+  const base   = noBoth.replace(/[a-z]+$/i, '');
+  return [...new Set([noPr, noComp, noBoth, base, base+'a', base+'b', base+'c'])].filter(v => v && v !== partNum);
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
+  console.log('Phase 2 (unofficial): LDraw unofficial parts library');
+
   // Download unofficial ZIP if not cached
   if (!fs.existsSync(ZIP_PATH)) {
     console.log('Downloading LDraw unofficial library...');
@@ -140,68 +152,92 @@ async function main() {
 
   console.log('Building ZIP index...');
   const zip = buildZipIndex(ZIP_PATH);
-  console.log(`ZIP entries: ${zip.index.size} | Official-style parts: ${zip.partNums.length}`);
-
-  // Save part list
+  console.log(`ZIP entries: ${zip.index.size} | Parts: ${zip.partNums.length}`);
   fs.writeFileSync(OUT_TXT, zip.partNums.join('\n'), 'utf8');
 
-  // Load already-known sets
-  const officialSet = new Set(
-    fs.readFileSync(OFFICIAL_TXT, 'utf8').trim().split('\n').map(s => s.trim().toLowerCase())
-  );
+  const officialSet   = new Set(fs.readFileSync(OFFICIAL_TXT,'utf8').trim().split('\n').map(s=>s.trim().toLowerCase()));
   const unofficialSet = new Set(zip.partNums.map(s => s.toLowerCase()));
+  const zipAdapter    = { lookupDat: ref => lookupDat(ref, zip), extractEntry: e => extractEntry(zip.fd, e) };
 
-  // Load non-Duplo missing parts (exclude parts already converted from official LDraw)
   const missing = parsecsv(MISSING_CSV).filter(p =>
     !p.rb_category.toLowerCase().includes('duplo') &&
-    !officialSet.has(p.part_num.toLowerCase())
+    !fs.existsSync(path.join(OUT_DIR, `${p.part_num}.3mf`))
   );
-  console.log(`Non-Duplo missing parts not in official LDraw: ${missing.length}`);
+  console.log(`Still missing (no 3MF): ${missing.length}`);
 
-  const inUnofficial = missing.filter(p => unofficialSet.has(p.part_num.toLowerCase()));
-  const stillMissing = missing.filter(p => !unofficialSet.has(p.part_num.toLowerCase()));
+  // Direct matches — part_num itself is in unofficial ZIP
+  const direct = missing.filter(p => unofficialSet.has(p.part_num.toLowerCase()));
 
-  console.log(`Found in unofficial library: ${inUnofficial.length}`);
-  console.log(`Still not found: ${stillMissing.length}`);
-
-  if (inUnofficial.length === 0) {
-    console.log('Nothing to convert.');
-    fs.closeSync(zip.fd);
-    return;
+  // Variant matches — pr/pat/composite variants whose base is in unofficial ZIP
+  const variantWork = [];
+  const seenBase = new Set();
+  for (const p of missing) {
+    if (unofficialSet.has(p.part_num.toLowerCase())) continue; // handled by direct
+    const base = stemCandidates(p.part_num).find(c => unofficialSet.has(c));
+    if (base && !officialSet.has(base)) {
+      if (!seenBase.has(base)) {
+        seenBase.add(base);
+        variantWork.push({ fetchAs: base, label: base, isBase: true });
+      }
+      variantWork.push({ fetchAs: p.part_num, srcBase: base, label: p.part_num, isBase: false });
+    }
   }
 
-  // Convert found parts to 3MF
+  console.log(`Direct: ${direct.length} | Via base: ${variantWork.filter(v=>!v.isBase).length}`);
+
+  if (direct.length === 0 && variantWork.length === 0) {
+    console.log('Nothing to convert.');
+    fs.closeSync(zip.fd);
+    return 0;
+  }
+
   if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  let done=0, empty=0, errors=0;
-  for (const part of inUnofficial) {
+  const baseCache = new Map();
+  let done = 0, empty = 0, errors = 0;
+
+  // Convert direct matches
+  for (const part of direct) {
     const outPath = path.join(OUT_DIR, `${part.part_num}.3mf`);
     if (fs.existsSync(outPath)) { done++; continue; }
     try {
       const entry = lookupDat(`${part.part_num.toLowerCase()}.dat`, zip);
       if (!entry) { errors++; continue; }
-      const content = extractEntry(zip.fd, entry).toString('latin1');
-      const verts=[], tris=[];
-      const zipAdapter = { lookupDat: ref => lookupDat(ref, zip), extractEntry: entry => extractEntry(zip.fd, entry) };
-      parseDat(content, IDENTITY, verts, tris, zipAdapter, 0);
+      const verts = [], tris = [];
+      parseDat(extractEntry(zip.fd, entry).toString('latin1'), IDENTITY, verts, tris, zipAdapter, 0);
       if (tris.length === 0) { empty++; continue; }
       fs.writeFileSync(outPath, build3mfFromLdraw(part.name || part.part_num, verts, tris));
       done++;
-      if (done % 10 === 0) process.stdout.write(`  [${done}/${inUnofficial.length}]\r`);
-    } catch(e) {
-      errors++;
-      console.log(`  ERR ${part.part_num}: ${e.message.slice(0,60)}`);
-    }
+    } catch(e) { errors++; console.log(`  ERR ${part.part_num}: ${e.message.slice(0,60)}`); }
+  }
+
+  // Convert variant bases + copy to variant filenames
+  for (const work of variantWork) {
+    const outPath = path.join(OUT_DIR, `${work.fetchAs}.3mf`);
+    if (fs.existsSync(outPath)) { if (!work.isBase) done++; continue; }
+    try {
+      if (work.isBase) {
+        const entry = lookupDat(`${work.fetchAs}.dat`, zip);
+        if (!entry) { errors++; continue; }
+        const verts = [], tris = [];
+        parseDat(extractEntry(zip.fd, entry).toString('latin1'), IDENTITY, verts, tris, zipAdapter, 0);
+        if (tris.length === 0) { empty++; continue; }
+        const buf = build3mfFromLdraw(work.fetchAs, verts, tris);
+        fs.writeFileSync(outPath, buf);
+        baseCache.set(work.fetchAs, buf);
+      } else {
+        const buf = baseCache.get(work.srcBase);
+        if (!buf) continue; // base failed — skip variant
+        fs.writeFileSync(outPath, buf);
+        done++;
+      }
+    } catch(e) { errors++; console.log(`  ERR ${work.fetchAs}: ${e.message.slice(0,60)}`); }
   }
 
   fs.closeSync(zip.fd);
-  console.log(`\nConverted: ${done} | Empty: ${empty} | Errors: ${errors}`);
-  console.log(`Still missing after unofficial: ${stillMissing.length}`);
-  if (stillMissing.length > 0) {
-    console.log('\nRemaining missing (Printables/Thingiverse needed):');
-    stillMissing.slice(0, 10).forEach(p => console.log(`  ${p.part_num}  ${p.name}`));
-    if (stillMissing.length > 10) console.log(`  ... and ${stillMissing.length - 10} more`);
-  }
+  console.log(`Converted: ${done} | Empty: ${empty} | Errors: ${errors}`);
+  return done;
 }
 
-main().catch(e => { console.error(e.message); process.exit(1); });
+module.exports = { main };
+if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });

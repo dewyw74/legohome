@@ -4,10 +4,15 @@ rb_data/inventory_parts.csv
 # Runtime artifacts
 .env
 *.log
-*.checkpoint.json
-.printables_checkpoint.json
-.thingiverse_checkpoint.json
-.jina_checkpoint.json
+*checkpoint.json
+
+# Large downloaded data / generated output
+ldraw_complete.zip
+ldraw_unofficial.zip
+ldraw_parts.txt
+ldraw_unofficial_parts.txt
+lego/ldraw/
+*.pdf
 
 # IDE / OS
 .claude/
