@@ -64,8 +64,11 @@ function loadInventoryParts() {
   const map = {};
   for (const r of rows) {
     if (r.is_spare === 't') continue;
-    if (!map[r.inventory_id]) map[r.inventory_id] = new Set();
-    map[r.inventory_id].add(r.part_num);
+    if (!map[r.inventory_id]) map[r.inventory_id] = {};
+    const inv = map[r.inventory_id];
+    if (!inv[r.part_num]) inv[r.part_num] = { qty: 0, colors: new Set() };
+    inv[r.part_num].qty += parseInt(r.quantity) || 1;
+    inv[r.part_num].colors.add(r.color_id);
   }
   console.log(`inventory_parts: ${rows.length} rows loaded`);
   return map;
@@ -82,27 +85,34 @@ function scoreSets(sets, themes, inventories, invParts, library) {
   const scored = [];
   for (const s of sets) {
     const invIds = inventories[s.set_num] || [];
-    const allParts = new Set();
+    // Aggregate qty + distinct colors per unique part across all inventory versions
+    const partData = {};
     for (const id of invIds) {
       const parts = invParts[id];
-      if (parts) for (const p of parts) allParts.add(p);
+      if (!parts) continue;
+      for (const [p, { qty, colors }] of Object.entries(parts)) {
+        if (!partData[p]) partData[p] = { qty: 0, colors: new Set() };
+        partData[p].qty += qty;
+        for (const c of colors) partData[p].colors.add(c);
+      }
     }
     const have = [], need = [];
-    for (const p of allParts) {
+    for (const [p, { qty, colors }] of Object.entries(partData)) {
       const noprint = p.replace(/pr\d+.*$/i, '');
       const noassy  = p.replace(/(?:[a-z]*)c\d+$/i, '');
       const nopat   = p.replace(/pat\d+$/i, '');
       if (library.has(p) || library.has(noprint) || library.has(noassy) || library.has(nopat)) {
-        have.push(p);
+        have.push([p, qty, colors.size]);
       } else {
         need.push(p);
       }
     }
-    const pct = allParts.size > 0 ? Math.round(have.length / allParts.size * 100) : 0;
+    const total = Object.keys(partData).length;
+    const pct = total > 0 ? Math.round(have.length / total * 100) : 0;
     const legoNum = s.set_num.replace(/-\d+$/, '');
     scored.push({
       setNum: s.set_num, legoNum, name: s.name, theme: themes[s.theme_id] || 'Unknown',
-      year: parseInt(s.year), totalParts: allParts.size, printableParts: have.length, pct,
+      year: parseInt(s.year), totalParts: total, printableParts: have.length, pct,
       rbUrl: `https://rebrickable.com/sets/${s.set_num}/`,
       legoUrl: `https://brickset.com/sets/${encodeURIComponent(legoNum)}`,
       img: s.img_url || '', have, need
@@ -149,8 +159,8 @@ function generateHTML(scoredSets, opts, partNames) {
     i, n: s.legoNum, rb: s.setNum, m: s.name, t: s.theme, y: s.year,
     p: s.totalParts, r: s.printableParts, c: s.pct, img: s.img
   })));
-  // nd lists stored as unparsed string — V8 skips parsing at startup, only deserializes on first modal open
-  const detsJson = JSON.stringify(scoredSets.map(s => s.need))
+  // h+nd stored as unparsed string — V8 skips parsing at startup, only deserializes on first modal open
+  const detsJson = JSON.stringify(scoredSets.map(s => ({ h: s.have, nd: s.need })))
     .replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
 
   return `<!DOCTYPE html>
@@ -219,11 +229,15 @@ function generateHTML(scoredSets, opts, partNames) {
   .modal-body { padding: 12px 16px 0; }
   .part-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px solid; }
   .part-col.need h3 { color: #e74c3c; border-color: #e74c3c; }
+  .part-col.have h3 { color: #27ae60; border-color: #27ae60; }
   .part-list { list-style: none; max-height: 360px; overflow-y: auto; }
   .part-list li { padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 11px; display: flex; align-items: center; gap: 8px; }
   .part-list li .pnum a { font-family: monospace; color: #2980b9; text-decoration: none; font-size: 11px; }
   .part-list li .pnum a:hover { text-decoration: underline; }
   .part-list li .pname { color: #333; flex: 1; }
+  .part-list li .qty { font-size: 10px; color: #27ae60; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
+  .part-list li .clr { font-size: 10px; color: #888; white-space: nowrap; flex-shrink: 0; }
+  .part-list li .file { font-family: monospace; font-size: 10px; color: #999; white-space: nowrap; flex-shrink: 0; }
   .part-list li .bl-link { font-size: 10px; color: #aaa; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
   .part-list li .bl-link:hover { color: #e74c3c; text-decoration: underline; }
   .modal-footer { padding: 12px 20px; background: #f8f8f8; border-top: 1px solid #eee; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
@@ -308,7 +322,11 @@ function generateHTML(scoredSets, opts, partNames) {
       <button class="modal-close" onclick="closeDetail()">✕</button>
     </div>
     <div class="modal-body">
-      <div class="part-col need">
+      <div class="part-col have" id="haveSection" style="display:none">
+        <h3 id="haveTitle">Can Print (0)</h3>
+        <ul class="part-list" id="haveList"></ul>
+      </div>
+      <div class="part-col need" id="needSection">
         <h3 id="needTitle">Need to Buy (0)</h3>
         <ul class="part-list" id="needList"></ul>
       </div>
@@ -326,7 +344,7 @@ const DATA = ${dataJson};
 const _DETS_RAW = \`${detsJson}\`;
 const _PNAMES_RAW = \`${JSON.stringify(pnames).replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`;
 let _DETS = null, _PNAMES = null;
-function getDets(i) { if (!_DETS) { _DETS = JSON.parse(_DETS_RAW); _PNAMES = JSON.parse(_PNAMES_RAW); } return _DETS[i] || []; }
+function getDets(i) { if (!_DETS) { _DETS = JSON.parse(_DETS_RAW); _PNAMES = JSON.parse(_PNAMES_RAW); } return _DETS[i] || {h:[],nd:[]}; }
 function getPnames() { if (!_PNAMES) { _DETS = JSON.parse(_DETS_RAW); _PNAMES = JSON.parse(_PNAMES_RAW); } return _PNAMES; }
 const PAGE_SIZE = 150;
 let filtered = DATA;
@@ -426,6 +444,19 @@ function makePartList(nums) {
   }).join('');
 }
 
+function makeHaveList(parts) {
+  if (!parts || !parts.length) return '<li style="color:#aaa;font-size:11px;padding:4px 0">None</li>';
+  const pn = getPnames();
+  return parts.slice().sort((a,b) => a[0].localeCompare(b[0])).map(([p, qty, colorCount]) => {
+    const name = esc(pn[p] || '');
+    const ep = esc(p);
+    const rbUrl = 'https://rebrickable.com/parts/' + encodeURIComponent(p) + '/';
+    const file = ep + '.3mf';
+    const clrStr = colorCount === 1 ? '1 color' : colorCount + ' colors';
+    return \`<li><span class="pnum"><a href="\${rbUrl}" target="_blank">\${ep}</a></span><span class="pname">\${name}</span><span class="qty">×\${qty}</span><span class="clr">\${clrStr}</span><span class="file">\${file}</span></li>\`;
+  }).join('');
+}
+
 let _currentSet = null;
 
 function showDetail(dataIdx) {
@@ -434,9 +465,18 @@ function showDetail(dataIdx) {
   document.getElementById('modalImg').src = s.img || '';
   document.getElementById('modalName').textContent = s.m;
   document.getElementById('modalMeta').textContent = \`\${s.y} · \${s.t} · \${s.p} unique parts · \${s.r} printable (\${s.c}%)\`;
-  const nd = getDets(s.i);
-  document.getElementById('needTitle').textContent = \`Need to Buy (\${nd.length})\`;
-  document.getElementById('needList').innerHTML = makePartList(nd);
+  const dets = getDets(s.i);
+  const nd = dets.nd || [], h = dets.h || [];
+  const showHave = nd.length === 0 && h.length > 0;
+  document.getElementById('haveSection').style.display = showHave ? '' : 'none';
+  document.getElementById('needSection').style.display = showHave ? 'none' : '';
+  if (showHave) {
+    document.getElementById('haveTitle').textContent = \`Can Print (\${h.length})\`;
+    document.getElementById('haveList').innerHTML = makeHaveList(h);
+  } else {
+    document.getElementById('needTitle').textContent = \`Need to Buy (\${nd.length})\`;
+    document.getElementById('needList').innerHTML = makePartList(nd);
+  }
   document.getElementById('modalRbLink').href = 'https://rebrickable.com/sets/' + s.rb + '/';
   document.getElementById('modalBsLink').href = 'https://brickset.com/sets/' + encodeURIComponent(s.n);
   document.getElementById('modalOverlay').classList.add('open');
@@ -446,7 +486,8 @@ function showDetail(dataIdx) {
 function showBuildGuide() {
   const s = _currentSet;
   if (!s) return;
-  const nd = getDets(s.i);
+  const dets = getDets(s.i);
+  const nd = dets.nd || [], h = dets.h || [];
   const pn = getPnames();
   const instrUrl = 'https://www.lego.com/en-us/service/buildinginstructions/' + encodeURIComponent(s.n);
   const rbUrl = 'https://rebrickable.com/sets/' + s.rb + '/';
@@ -503,6 +544,8 @@ function showBuildGuide() {
   <a class="btn-rb" href="\${rbUrl}" target="_blank">View on Rebrickable</a>
   <a class="btn-print" href="#" onclick="window.print();return false;">🖨 Print This Page</a>
 </div>
+<h2 style="color:#27ae60;border-color:#27ae60">Can Print (\${h.length})</h2>
+\${h.length === 0 ? '<p class="none">No printable parts.</p>' : \`<table><thead><tr><th>Part #</th><th>Name</th><th>File</th><th>Qty</th><th>Colors</th></tr></thead><tbody>\${h.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(([p,qty,colorCount])=>{const name=esc(pn[p]||'');const ep=esc(p);const rbUrl='https://rebrickable.com/parts/'+encodeURIComponent(p)+'/';return \`<tr><td><a href="\${rbUrl}" target="_blank">\${ep}</a></td><td>\${name}</td><td style="font-family:monospace;font-size:11px">\${ep}.3mf</td><td style="text-align:center">\${qty}</td><td style="text-align:center">\${colorCount}</td></tr>\`;}).join('')}</tbody></table>\`}
 <h2>Parts to Buy (\${nd.length})</h2>
 \${nd.length === 0
   ? '<p class="none">All parts in this set are printable!</p>'
