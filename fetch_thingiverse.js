@@ -7,7 +7,7 @@ const BASE       = __dirname;
 const OUT_DIR    = path.join(BASE, 'lego', 'ldraw');
 const MISSING    = path.join(BASE, 'parts_missing.csv');
 const CHECKPOINT = path.join(BASE, '.thingiverse_checkpoint.json');
-const DELAY_MS   = 800;
+const DELAY_MS   = 2000;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const loadCp = () => { try { return JSON.parse(fs.readFileSync(CHECKPOINT, 'utf8')); } catch { return {}; } };
