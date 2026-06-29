@@ -135,17 +135,23 @@ function generateHTML(scoredSets, opts, partNames) {
     return `<option value="${safe}">${safe}</option>`;
   }).join('');
 
+  const years = [...new Set(scoredSets.map(s => s.year))].sort((a, b) => b - a);
+  const yearOptions = years.map(y => `<option value="${y}">${y}</option>`).join('');
+
   // Build part name lookup for all parts appearing in any set
   const usedParts = new Set();
   for (const s of scoredSets) { for (const p of s.have) usedParts.add(p); for (const p of s.need) usedParts.add(p); }
   const pnames = {};
   for (const p of usedParts) { const n = partNames.get(p); if (n) pnames[p] = n; }
 
-  const dataJson = JSON.stringify(scoredSets.map(s => ({
-    n: s.legoNum, rb: s.setNum, m: s.name, t: s.theme, y: s.year,
-    p: s.totalParts, r: s.printableParts, c: s.pct, u: s.legoUrl, rb_u: s.rbUrl,
-    img: s.img, h: s.have, nd: s.need
+  // u/rb_u reconstructed in JS to save ~1MB; img kept since CDN path varies
+  const dataJson = JSON.stringify(scoredSets.map((s, i) => ({
+    i, n: s.legoNum, rb: s.setNum, m: s.name, t: s.theme, y: s.year,
+    p: s.totalParts, r: s.printableParts, c: s.pct, img: s.img
   })));
+  // nd lists stored as unparsed string — V8 skips parsing at startup, only deserializes on first modal open
+  const detsJson = JSON.stringify(scoredSets.map(s => s.need))
+    .replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -174,6 +180,8 @@ function generateHTML(scoredSets, opts, partNames) {
   .pagination-row button:not(:disabled):hover { background: #e0e0e0; }
   #pageInfo { font-size: 11px; color: #666; }
   .search-box { padding: 4px 10px; border: 1px solid #ccc; border-radius: 12px; font-size: 11px; width: 200px; }
+  .year-select { padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 11px; background: #fff; cursor: pointer; }
+  .pct-input { width: 54px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 11px; text-align: center; }
   .content { padding: 16px 32px; }
   table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   thead tr { background: #f5f5f5; }
@@ -208,11 +216,8 @@ function generateHTML(scoredSets, opts, partNames) {
   .modal-header .modal-title .modal-meta { font-size: 12px; color: #aaa; }
   .modal-close { background: rgba(255,255,255,0.2); border: none; color: #fff; font-size: 18px; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; line-height: 30px; text-align: center; flex-shrink: 0; }
   .modal-close:hover { background: rgba(255,255,255,0.35); }
-  .modal-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-  .part-col { padding: 16px; }
-  .part-col:first-child { border-right: 1px solid #eee; }
+  .modal-body { padding: 16px; }
   .part-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid; }
-  .part-col.have h3 { color: #27ae60; border-color: #27ae60; }
   .part-col.need h3 { color: #e74c3c; border-color: #e74c3c; }
   .part-list { list-style: none; max-height: 400px; overflow-y: auto; }
   .part-list li { padding: 4px 0; border-bottom: 1px solid #f5f5f5; font-size: 11px; display: flex; gap: 8px; }
@@ -249,11 +254,18 @@ function generateHTML(scoredSets, opts, partNames) {
 <div class="controls">
   <div class="controls-row">
     <label>THEME:</label>
-    <select class="theme-select" id="themeSelect" onchange="filterTheme(this.value)">
+    <select class="theme-select" id="themeSelect" onchange="applyFilters()">
       <option value="__all__">All Themes</option>
       ${themeOptions}
     </select>
-    <input class="search-box" id="searchBox" placeholder="Search set name or number..." oninput="onSearch(this.value)">
+    <label>YEAR:</label>
+    <select class="year-select" id="yearSelect" onchange="applyFilters()">
+      <option value="__all__">All Years</option>
+      ${yearOptions}
+    </select>
+    <label>MIN&nbsp;%:</label>
+    <input class="pct-input" id="minPct" type="number" min="0" max="100" value="0" oninput="applyFilters()">
+    <input class="search-box" id="searchBox" placeholder="Search set name or number..." oninput="applyFilters()">
     <button id="prevBtn" onclick="prevPage()" disabled style="margin-left:auto">← Prev</button>
     <span id="pageInfo"></span>
     <button id="nextBtn" onclick="nextPage()">Next →</button>
@@ -291,11 +303,7 @@ function generateHTML(scoredSets, opts, partNames) {
       <button class="modal-close" onclick="closeDetail()">✕</button>
     </div>
     <div class="modal-body">
-      <div class="part-col have">
-        <h3 id="haveTitle">Can Print (0)</h3>
-        <ul class="part-list" id="haveList"></ul>
-      </div>
-      <div class="part-col need">
+      <div class="part-col need" style="grid-column:1/-1">
         <h3 id="needTitle">Need to Buy (0)</h3>
         <ul class="part-list" id="needList"></ul>
       </div>
@@ -309,14 +317,16 @@ function generateHTML(scoredSets, opts, partNames) {
 
 <script>
 const DATA = ${dataJson};
-const PNAMES = ${JSON.stringify(pnames)};
+const _DETS_RAW = \`${detsJson}\`;
+const _PNAMES_RAW = \`${JSON.stringify(pnames).replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`;
+let _DETS = null, _PNAMES = null;
+function getDets(i) { if (!_DETS) { _DETS = JSON.parse(_DETS_RAW); _PNAMES = JSON.parse(_PNAMES_RAW); } return _DETS[i] || []; }
+function getPnames() { if (!_PNAMES) { _DETS = JSON.parse(_DETS_RAW); _PNAMES = JSON.parse(_PNAMES_RAW); } return _PNAMES; }
 const PAGE_SIZE = 150;
 let filtered = DATA;
 let currentPage = 0;
 let sortKey = 'c';
 let sortDir = -1;
-let activeTheme = '__all__';
-let searchTerm = '';
 
 function pctColor(c) { return c >= 50 ? '#27ae60' : c >= 20 ? '#e67e22' : '#e74c3c'; }
 
@@ -333,14 +343,14 @@ function renderRows() {
   }
   tbody.innerHTML = slice.map((s, i) => {
     const rank = start + i + 1;
-    const dataIdx = DATA.indexOf(s);
+    const dataIdx = s.i;
     const c = pctColor(s.c);
     const bw = Math.max(s.c, 1);
     const safeTheme = s.t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
     const safeName = s.m.replace(/&/g,'&amp;').replace(/</g,'&lt;');
     return \`<tr>
       <td class="rank">\${rank}</td>
-      <td class="setnum"><a class="lego-link" href="\${s.u}" target="_blank" title="View on Brickset">\${s.n}</a><a class="rb-link" href="\${s.rb_u}" target="_blank" title="View on Rebrickable">\${s.rb}</a></td>
+      <td class="setnum"><a class="lego-link" href="https://brickset.com/sets/\${encodeURIComponent(s.n)}" target="_blank" title="View on Brickset">\${s.n}</a><a class="rb-link" href="https://rebrickable.com/sets/\${s.rb}/" target="_blank" title="View on Rebrickable">\${s.rb}</a></td>
       <td class="setname"><a onclick="showDetail(\${dataIdx})">\${safeName}</a></td>
       <td class="theme"><span class="theme-tag">\${safeTheme}</span></td>
       <td class="year">\${s.y}</td>
@@ -362,11 +372,16 @@ function renderRows() {
 }
 
 function applyFilters() {
-  const term = searchTerm.toLowerCase();
+  const theme = document.getElementById('themeSelect').value;
+  const year = document.getElementById('yearSelect').value;
+  const minPct = parseInt(document.getElementById('minPct').value) || 0;
+  const term = document.getElementById('searchBox').value.toLowerCase();
   filtered = DATA.filter(s => {
-    const themeMatch = activeTheme === '__all__' || s.t === activeTheme;
-    const searchMatch = !term || s.m.toLowerCase().includes(term) || s.n.toLowerCase().includes(term) || s.rb.toLowerCase().includes(term);
-    return themeMatch && searchMatch;
+    if (theme !== '__all__' && s.t !== theme) return false;
+    if (year !== '__all__' && s.y !== parseInt(year)) return false;
+    if (s.c < minPct) return false;
+    if (term && !s.m.toLowerCase().includes(term) && !s.n.toLowerCase().includes(term) && !s.rb.toLowerCase().includes(term)) return false;
+    return true;
   });
   applySort();
 }
@@ -383,16 +398,6 @@ function applySort() {
   renderRows();
 }
 
-function filterTheme(theme) {
-  activeTheme = theme;
-  applyFilters();
-}
-
-function onSearch(val) {
-  searchTerm = val;
-  applyFilters();
-}
-
 function doSort(key) {
   if (sortKey === key) { sortDir *= -1; } else { sortKey = key; sortDir = -1; }
   applySort();
@@ -403,8 +408,9 @@ function nextPage() { const tp = Math.ceil(filtered.length / PAGE_SIZE); if (cur
 
 function makePartList(nums) {
   if (!nums || !nums.length) return '<li style="color:#aaa;font-size:11px">None</li>';
+  const pn = getPnames();
   return nums.slice().sort().map(p => {
-    const name = PNAMES[p] || '';
+    const name = pn[p] || '';
     return \`<li><span class="pnum">\${p}</span><span class="pname">\${name}</span></li>\`;
   }).join('');
 }
@@ -413,13 +419,12 @@ function showDetail(dataIdx) {
   const s = DATA[dataIdx];
   document.getElementById('modalImg').src = s.img || '';
   document.getElementById('modalName').textContent = s.m;
-  document.getElementById('modalMeta').textContent = \`\${s.y} · \${s.t} · \${s.p} parts · \${s.c}% printable\`;
-  document.getElementById('haveTitle').textContent = \`Can Print (\${(s.h||[]).length})\`;
-  document.getElementById('needTitle').textContent = \`Need to Buy (\${(s.nd||[]).length})\`;
-  document.getElementById('haveList').innerHTML = makePartList(s.h);
-  document.getElementById('needList').innerHTML = makePartList(s.nd);
-  document.getElementById('modalRbLink').href = s.rb_u;
-  document.getElementById('modalBsLink').href = s.u;
+  document.getElementById('modalMeta').textContent = \`\${s.y} · \${s.t} · \${s.p} unique parts · \${s.r} printable (\${s.c}%)\`;
+  const nd = getDets(s.i);
+  document.getElementById('needTitle').textContent = \`Need to Buy (\${nd.length})\`;
+  document.getElementById('needList').innerHTML = makePartList(nd);
+  document.getElementById('modalRbLink').href = 'https://rebrickable.com/sets/' + s.rb + '/';
+  document.getElementById('modalBsLink').href = 'https://brickset.com/sets/' + encodeURIComponent(s.n);
   document.getElementById('modalOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
 }
