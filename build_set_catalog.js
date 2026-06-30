@@ -97,22 +97,26 @@ function scoreSets(sets, themes, inventories, invParts, library) {
       }
     }
     const have = [], need = [];
+    let totalQty = 0, printableQty = 0;
     for (const [p, { qty, colors }] of Object.entries(partData)) {
       const noprint = p.replace(/pr\d+.*$/i, '');
       const noassy  = p.replace(/(?:[a-z]*)c\d+$/i, '');
       const nopat   = p.replace(/pat\d+$/i, '');
+      totalQty += qty;
       if (library.has(p) || library.has(noprint) || library.has(noassy) || library.has(nopat)) {
+        printableQty += qty;
         have.push([p, qty, colors.size]);
       } else {
         need.push(p);
       }
     }
     const total = Object.keys(partData).length;
-    const pct = total > 0 ? Math.round(have.length / total * 100) : 0;
+    const pct = totalQty > 0 ? Math.round(printableQty / totalQty * 100) : 0;
     const legoNum = s.set_num.replace(/-\d+$/, '');
     scored.push({
       setNum: s.set_num, legoNum, name: s.name, theme: themes[s.theme_id] || 'Unknown',
-      year: parseInt(s.year), totalParts: total, printableParts: have.length, pct,
+      year: parseInt(s.year), totalParts: total, printableParts: have.length,
+      totalQty, printableQty, pct,
       rbUrl: `https://rebrickable.com/sets/${s.set_num}/`,
       legoUrl: `https://brickset.com/sets/${encodeURIComponent(legoNum)}`,
       img: s.img_url || '', have, need
@@ -157,7 +161,7 @@ function generateHTML(scoredSets, opts, partNames) {
   // u/rb_u reconstructed in JS to save ~1MB; img kept since CDN path varies
   const dataJson = JSON.stringify(scoredSets.map((s, i) => ({
     i, n: s.legoNum, rb: s.setNum, m: s.name, t: s.theme, y: s.year,
-    p: s.totalParts, r: s.printableParts, c: s.pct, img: s.img
+    p: s.totalParts, r: s.printableParts, q: s.totalQty, rq: s.printableQty, c: s.pct, img: s.img
   })));
   // h+nd stored as unparsed string — V8 skips parsing at startup, only deserializes on first modal open
   const detsJson = JSON.stringify(scoredSets.map(s => ({ h: s.have, nd: s.need })))
