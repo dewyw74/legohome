@@ -64,7 +64,12 @@ function graphql(query) {
       const chunks = [];
       res.on('data', d => chunks.push(d));
       res.on('end', () => {
-        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+        const raw = Buffer.concat(chunks).toString('utf8');
+        if (res.statusCode >= 400) {
+          reject(new Error(`HTTP ${res.statusCode}: ${raw.slice(0, 120)}`));
+          return;
+        }
+        try { resolve(JSON.parse(raw)); }
         catch (e) { reject(new Error('JSON parse failed: ' + e.message)); }
       });
       res.on('error', reject);
