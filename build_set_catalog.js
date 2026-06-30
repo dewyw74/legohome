@@ -175,88 +175,118 @@ function generateHTML(scoredSets, opts, partNames) {
 <title>${title}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Arial, sans-serif; font-size: 12px; color: #222; background: #f0f0f0; }
-  .header { background: ${headerBg}; color: #fff; padding: 20px 32px; }
-  .header h1 { font-size: 24px; margin-bottom: 4px; }
-  .header .sub { color: #aaa; font-size: 13px; }
-  .manual-btn { display: inline-block; margin-top: 10px; padding: 6px 14px; background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; font-size: 12px; text-decoration: none; cursor: pointer; }
-  .manual-btn:hover { background: rgba(255,255,255,0.25); }
-  .stats { display: flex; gap: 32px; margin-top: 14px; flex-wrap: wrap; }
-  .stat .val { font-size: 26px; font-weight: bold; color: ${accentColor}; }
-  .stat .lbl { font-size: 10px; color: #aaa; text-transform: uppercase; }
-  .controls { background: #fff; padding: 10px 32px; border-bottom: 2px solid #ddd; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
-  .controls-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .controls label { font-size: 11px; font-weight: bold; color: #555; white-space: nowrap; }
-  .theme-select { padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 11px; min-width: 200px; max-width: 320px; background: #fff; cursor: pointer; }
-  .pagination-row { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
-  .pagination-row button { padding: 3px 12px; border: 1px solid #ccc; border-radius: 4px; background: #f5f5f5; cursor: pointer; font-size: 11px; }
-  .pagination-row button:disabled { opacity: 0.4; cursor: default; }
-  .pagination-row button:not(:disabled):hover { background: #e0e0e0; }
-  #pageInfo { font-size: 11px; color: #666; }
-  .search-box { padding: 4px 10px; border: 1px solid #ccc; border-radius: 12px; font-size: 11px; width: 200px; }
-  .year-select { padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 11px; background: #fff; cursor: pointer; }
-  .pct-input { width: 54px; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 11px; text-align: center; }
-  .content { padding: 16px 32px; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-  thead tr { background: #f5f5f5; }
-  th { padding: 8px 10px; text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #555; border-bottom: 2px solid #ddd; cursor: pointer; user-select: none; white-space: nowrap; }
-  th:hover { background: #e8e8e8; }
-  td { padding: 6px 10px; border-bottom: 1px solid #eee; vertical-align: middle; }
-  tr:hover { background: #fafafa; }
-  td.rank { color: #bbb; font-size: 11px; width: 40px; }
-  td.setnum { white-space: nowrap; }
-  td.setnum a.lego-link { font-family: monospace; font-weight: bold; color: ${chipActiveBg}; text-decoration: none; display: block; }
-  td.setnum a.lego-link:hover { text-decoration: underline; }
-  td.setnum a.rb-link { font-family: monospace; font-size: 10px; color: #999; text-decoration: none; display: block; margin-top: 1px; }
-  td.setnum a.rb-link:hover { color: #555; text-decoration: underline; }
-  td.setname { font-weight: 600; max-width: 260px; }
-  td.year { color: #888; }
-  td.parts, td.printable { text-align: right; color: #555; }
-  .theme-tag { font-size: 10px; padding: 2px 7px; background: ${tagBg}; color: ${tagColor}; border-radius: 10px; white-space: nowrap; }
-  .bar-wrap { display: flex; align-items: center; gap: 6px; min-width: 120px; }
-  .bar { height: 10px; border-radius: 5px; min-width: 2px; }
-  .pct-label { font-weight: bold; font-size: 11px; white-space: nowrap; }
-  .empty { text-align: center; padding: 40px; color: #aaa; }
-  .footer { text-align: center; padding: 20px; color: #888; font-size: 11px; }
-  td.setname a { color: inherit; text-decoration: none; cursor: pointer; }
-  td.setname a:hover { text-decoration: underline; color: ${chipActiveBg}; }
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; overflow-y: auto; }
-  .modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; }
-  .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 800px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.3); }
-  .modal-header { background: ${headerBg}; color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 16px; }
-  .modal-header img { width: 80px; height: 60px; object-fit: contain; background: #fff; border-radius: 6px; padding: 4px; flex-shrink: 0; }
-  .modal-header .modal-title { flex: 1; }
-  .modal-header .modal-title h2 { font-size: 16px; margin-bottom: 4px; }
-  .modal-header .modal-title .modal-meta { font-size: 12px; color: #aaa; }
-  .modal-close { background: rgba(255,255,255,0.2); border: none; color: #fff; font-size: 18px; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; line-height: 30px; text-align: center; flex-shrink: 0; }
-  .modal-close:hover { background: rgba(255,255,255,0.35); }
-  .modal-body { padding: 12px 16px 0; }
-  .part-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px solid; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    font-size: 14px; color: #222; background: #eef0f3; }
+
+  /* ── Header ── */
+  .header { background: #1a1a2e; color: #fff; padding: 18px 24px 14px; }
+  .header h1 { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .header .sub { font-size: 13px; color: #8899bb; }
+  .header-links { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .header-links a { display: inline-block; padding: 7px 14px; background: rgba(255,255,255,.13);
+    color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px;
+    font-size: 12px; text-decoration: none; }
+  .header-links a:hover { background: rgba(255,255,255,.22); }
+
+  /* ── Stats bar ── */
+  .stats-bar { background: #16213e; display: flex; gap: 0; border-bottom: 2px solid #0f3460; }
+  .stat { padding: 10px 24px; border-right: 1px solid #243060; }
+  .stat .val { font-size: 22px; font-weight: 800; color: #4fc3f7; }
+  .stat .lbl { font-size: 10px; color: #6688aa; text-transform: uppercase; letter-spacing: .5px; }
+
+  /* ── Controls (sticky) ── */
+  .controls { background: #1a1a2e; padding: 10px 20px; position: sticky; top: 0; z-index: 20;
+    box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+  .controls-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .search-box { flex: 1 1 200px; padding: 0 14px; border: none; border-radius: 8px;
+    font-size: 14px; height: 44px; min-width: 0; background: #fff; color: #222; }
+  .search-box:focus { outline: 3px solid #4fc3f7; }
+  .ctrl-select { padding: 0 10px; border: none; border-radius: 8px; font-size: 13px;
+    height: 44px; background: #fff; color: #222; cursor: pointer; }
+  .ctrl-select:focus { outline: 3px solid #4fc3f7; }
+  .ctrl-num { width: 72px; padding: 0 8px; border: none; border-radius: 8px;
+    font-size: 13px; height: 44px; background: #fff; color: #222; text-align: center; }
+  .ctrl-num:focus { outline: 3px solid #4fc3f7; }
+  .count-badge { color: #6688aa; font-size: 13px; white-space: nowrap; margin-left: auto; }
+
+  /* ── Card grid ── */
+  .grid { display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px; padding: 20px 24px; }
+  @media (max-width: 1399px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 899px)  { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 539px)  { .grid { grid-template-columns: 1fr; } }
+
+  .card { background: #fff; border-radius: 10px; overflow: hidden; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1); transition: box-shadow .15s, transform .1s;
+    border-left: 5px solid #ccc; display: flex; flex-direction: column; }
+  .card:hover  { box-shadow: 0 6px 20px rgba(0,0,0,.18); transform: translateY(-2px); }
+  .card:focus  { outline: 3px solid #2980b9; outline-offset: 2px; box-shadow: 0 0 0 5px rgba(41,128,185,.3); }
+  .card:active { transform: translateY(0); }
+  .card-img img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .card-no-img { width: 100%; aspect-ratio: 16/9; display: flex; align-items: center;
+    justify-content: center; font-size: 44px; background: #f5f5f5; }
+  .card-body { padding: 12px 14px 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .card-name { font-weight: 700; font-size: 14px; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-meta { font-size: 12px; color: #888; }
+  .progress-wrap { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 5px; }
+  .card-stat { font-size: 12px; color: #555; margin-top: 2px; }
+  .empty-grid { grid-column: 1/-1; text-align: center; padding: 60px; color: #999; font-size: 16px; }
+
+  /* ── Modal ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    z-index: 100; overflow-y: auto; }
+  .modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px; }
+  .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 820px;
+    overflow: hidden; box-shadow: 0 12px 48px rgba(0,0,0,.35); }
+  .modal-header { background: #1a1a2e; color: #fff; padding: 18px 20px;
+    display: flex; align-items: center; gap: 16px; }
+  .modal-header img { width: 90px; height: 68px; object-fit: contain; background: #fff;
+    border-radius: 8px; padding: 4px; flex-shrink: 0; }
+  .modal-title { flex: 1; min-width: 0; }
+  .modal-title h2 { font-size: 17px; margin-bottom: 3px; }
+  .modal-title .modal-sub { font-size: 12px; color: #8899bb; }
+  .modal-close { background: rgba(255,255,255,.18); border: none; color: #fff;
+    font-size: 20px; width: 48px; height: 48px; border-radius: 50%; cursor: pointer;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: rgba(255,255,255,.32); }
+  .modal-close:focus { outline: 3px solid #4fc3f7; }
+  .modal-stats { padding: 16px 20px; border-bottom: 1px solid #eee; }
+  .modal-bar-wrap { height: 16px; background: #eee; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+  .modal-bar { height: 100%; border-radius: 8px; }
+  .modal-qty { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+  .modal-unique { font-size: 12px; color: #888; }
+  .modal-body { padding: 14px 20px 0; }
+  .part-col h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px;
+    margin-bottom: 8px; padding-bottom: 6px; border-bottom: 2px solid; }
   .part-col.need h3 { color: #e74c3c; border-color: #e74c3c; }
   .part-col.have h3 { color: #27ae60; border-color: #27ae60; }
-  .part-list { list-style: none; max-height: 360px; overflow-y: auto; }
-  .part-list li { padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 11px; display: flex; align-items: center; gap: 8px; }
-  .part-list li .pnum a { font-family: monospace; color: #2980b9; text-decoration: none; font-size: 11px; }
+  .part-list { list-style: none; max-height: 380px; overflow-y: auto; }
+  .part-list li { padding: 7px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px;
+    display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .part-list li .pnum a { font-family: monospace; color: #2980b9; text-decoration: none; font-size: 12px; }
   .part-list li .pnum a:hover { text-decoration: underline; }
   .part-list li .pname { color: #333; flex: 1; }
-  .part-list li .qty { font-size: 10px; color: #27ae60; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
-  .part-list li .clr { font-size: 10px; color: #888; white-space: nowrap; flex-shrink: 0; }
+  .part-list li .qty { font-size: 11px; color: #27ae60; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
+  .part-list li .clr { font-size: 11px; color: #888; white-space: nowrap; flex-shrink: 0; }
   .part-list li .file { font-family: monospace; font-size: 10px; color: #999; white-space: nowrap; flex-shrink: 0; }
-  .part-list li .bl-link { font-size: 10px; color: #aaa; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+  .part-list li .bl-link { font-size: 11px; color: #aaa; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
   .part-list li .bl-link:hover { color: #e74c3c; text-decoration: underline; }
-  .modal-footer { padding: 12px 20px; background: #f8f8f8; border-top: 1px solid #eee; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
-  .modal-footer a { font-size: 12px; padding: 6px 14px; border-radius: 6px; text-decoration: none; }
-  .modal-footer a.rb-btn { background: #e8f0fe; color: #1a73e8; }
-  .modal-footer a.bs-btn { background: #fff3e0; color: #e65100; }
-  .modal-footer button.build-btn { font-size: 12px; padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer; background: #1a1a2e; color: #fff; margin-right: auto; }
-  .modal-footer button.build-btn:hover { background: #2c2c4e; }
-  @media print {
-    body { background: #fff; }
-    .controls { display: none; }
-    .header { background: ${headerBg} !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    table { box-shadow: none; }
-  }
+  .modal-footer { padding: 14px 20px; background: #f8f8f8; border-top: 1px solid #eee;
+    display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .build-btn { padding: 10px 18px; background: #27ae60; color: #fff; border: none;
+    border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 44px; }
+  .build-btn:hover { background: #229954; }
+  .build-btn:focus { outline: 3px solid #27ae60; outline-offset: 2px; }
+  .rb-btn, .bs-btn { padding: 10px 18px; border-radius: 8px; text-decoration: none;
+    font-size: 13px; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  .rb-btn { background: #e8f0fe; color: #1a73e8; }
+  .rb-btn:hover { background: #d2e3fc; }
+  .bs-btn { background: #f0f0f0; color: #333; }
+  .bs-btn:hover { background: #e0e0e0; }
+  .footer { text-align: center; padding: 24px; color: #aaa; font-size: 11px; }
 </style>
 </head>
 <body>
@@ -264,56 +294,42 @@ function generateHTML(scoredSets, opts, partNames) {
 <div class="header">
   <h1>🧱 ${title}</h1>
   <div class="sub">${subtitle}</div>
-  <a class="manual-btn" href="LEGO_Print_Manual_AD5X.pdf" target="_blank">📄 Open Print Manual</a>
-  <a class="manual-btn" href="https://www.lego.com/en-us/service/buildinginstructions" target="_blank">🧱 Official Build Instructions</a>
-  <div class="stats">
-    <div class="stat"><div class="val">${total}</div><div class="lbl">Total Sets</div></div>
-    <div class="stat"><div class="val">${withAny}</div><div class="lbl">Any Printable Parts</div></div>
-    <div class="stat"><div class="val">${avg}%</div><div class="lbl">Avg Printability</div></div>
-    <div class="stat"><div class="val">${top.pct}%</div><div class="lbl">Best Match</div></div>
+  <div class="header-links">
+    <a href="LEGO_Print_Manual_AD5X.pdf" target="_blank">📄 Print Manual</a>
+    <a href="https://www.lego.com/en-us/service/buildinginstructions" target="_blank">🧱 Build Instructions</a>
   </div>
+</div>
+<div class="stats-bar">
+  <div class="stat"><div class="val">${total}</div><div class="lbl">Sets</div></div>
+  <div class="stat"><div class="val">${withAny}</div><div class="lbl">Any Printable</div></div>
+  <div class="stat"><div class="val">${avg}%</div><div class="lbl">Avg %</div></div>
+  <div class="stat"><div class="val">${top.pct}%</div><div class="lbl">Best Match</div></div>
 </div>
 
 <div class="controls">
   <div class="controls-row">
-    <label>THEME:</label>
-    <select class="theme-select" id="themeSelect" onchange="applyFilters()">
-      <option value="__all__">All Themes</option>
-      ${themeOptions}
-    </select>
-    <label>YEAR:</label>
-    <select class="year-select" id="yearSelect" onchange="applyFilters()">
+    <input class="search-box" id="searchBox" type="search" placeholder="🔍 Search sets..." oninput="applyFilters()" aria-label="Search sets">
+    <select class="ctrl-select" id="yearSelect" onchange="applyFilters()" aria-label="Year">
       <option value="__all__">All Years</option>
       ${yearOptions}
     </select>
-    <label>MIN&nbsp;%:</label>
-    <input class="pct-input" id="minPct" type="number" min="0" max="100" value="0" oninput="applyFilters()">
-    <input class="search-box" id="searchBox" placeholder="Search set name or number..." oninput="applyFilters()">
-    <button id="prevBtn" onclick="prevPage()" disabled style="margin-left:auto">← Prev</button>
-    <span id="pageInfo"></span>
-    <button id="nextBtn" onclick="nextPage()">Next →</button>
+    <select class="ctrl-select" id="themeSelect" onchange="applyFilters()" aria-label="Theme">
+      <option value="__all__">All Themes</option>
+      ${themeOptions}
+    </select>
+    <input class="ctrl-num" id="minPct" type="number" min="0" max="100" value="0"
+      placeholder="Min %" oninput="applyFilters()" aria-label="Minimum printability percent">
+    <select class="ctrl-select" id="sortSelect" onchange="doSort(this.value)" aria-label="Sort by">
+      <option value="c">Best % ↓</option>
+      <option value="rq">Most pieces</option>
+      <option value="y">Newest</option>
+      <option value="m">A–Z</option>
+    </select>
+    <span class="count-badge" id="countBadge" aria-live="polite">0 sets</span>
   </div>
 </div>
 
-<div class="content">
-<table id="setTable">
-  <thead>
-    <tr>
-      <th onclick="doSort('rank')">#</th>
-      <th onclick="doSort('n')">Set #</th>
-      <th onclick="doSort('m')">Name</th>
-      <th onclick="doSort('t')">Theme</th>
-      <th onclick="doSort('y')">Year</th>
-      <th onclick="doSort('p')" title="Unique part types in set">Parts</th>
-      <th onclick="doSort('r')" title="Parts you can print">Printable</th>
-      <th onclick="doSort('c')">Printability %</th>
-    </tr>
-  </thead>
-  <tbody id="tableBody"></tbody>
-</table>
-</div>
-
-<div class="footer">${outputLabel} · ${total} sets · Generated ${new Date().toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'})}</div>
+<div class="grid" id="grid"></div>
 
 <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
   <div class="modal" id="modal">
@@ -321,9 +337,14 @@ function generateHTML(scoredSets, opts, partNames) {
       <img id="modalImg" src="" alt="">
       <div class="modal-title">
         <h2 id="modalName"></h2>
-        <div class="modal-meta" id="modalMeta"></div>
+        <div class="modal-sub" id="modalSub"></div>
       </div>
-      <button class="modal-close" onclick="closeDetail()">✕</button>
+      <button class="modal-close" onclick="closeDetail()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-stats" id="modalStats">
+      <div class="modal-bar-wrap"><div class="modal-bar" id="modalBar"></div></div>
+      <div class="modal-qty" id="modalQty"></div>
+      <div class="modal-unique" id="modalUnique"></div>
     </div>
     <div class="modal-body">
       <div class="part-col have" id="haveSection" style="display:none">
@@ -350,89 +371,77 @@ const _PNAMES_RAW = \`${JSON.stringify(pnames).replace(/\\/g, '\\\\').replace(/`
 let _DETS = null, _PNAMES = null;
 function getDets(i) { if (!_DETS) { _DETS = JSON.parse(_DETS_RAW); _PNAMES = JSON.parse(_PNAMES_RAW); } return _DETS[i] || {h:[],nd:[]}; }
 function getPnames() { if (!_PNAMES) { _DETS = JSON.parse(_DETS_RAW); _PNAMES = JSON.parse(_PNAMES_RAW); } return _PNAMES; }
-const PAGE_SIZE = 150;
+const PAGE_SIZE = 200;
 let filtered = DATA;
-let currentPage = 0;
 let sortKey = 'c';
-let sortDir = -1;
 
 function pctColor(c) { return c >= 50 ? '#27ae60' : c >= 20 ? '#e67e22' : '#e74c3c'; }
 
-function renderRows() {
-  const start = currentPage * PAGE_SIZE;
-  const slice = filtered.slice(start, start + PAGE_SIZE);
-  const tbody = document.getElementById('tableBody');
+function renderCards() {
+  const grid = document.getElementById('grid');
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" class="empty">No sets match your filters.</td></tr>';
-    document.getElementById('pageInfo').textContent = '0 sets';
-    document.getElementById('prevBtn').disabled = true;
-    document.getElementById('nextBtn').disabled = true;
+    grid.innerHTML = '<div class="empty-grid">No sets match your filters.</div>';
+    document.getElementById('countBadge').textContent = '0 sets';
     return;
   }
-  tbody.innerHTML = slice.map((s, i) => {
-    const rank = start + i + 1;
-    const dataIdx = s.i;
-    const c = pctColor(s.c);
-    const bw = Math.max(s.c, 1);
-    const safeTheme = s.t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    const safeName = s.m.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    return \`<tr>
-      <td class="rank">\${rank}</td>
-      <td class="setnum"><a class="lego-link" href="https://brickset.com/sets/\${encodeURIComponent(s.n)}" target="_blank" title="View on Brickset">\${s.n}</a><a class="rb-link" href="https://rebrickable.com/sets/\${s.rb}/" target="_blank" title="View on Rebrickable">\${s.rb}</a></td>
-      <td class="setname"><a onclick="showDetail(\${dataIdx})">\${safeName}</a></td>
-      <td class="theme"><span class="theme-tag">\${safeTheme}</span></td>
-      <td class="year">\${s.y}</td>
-      <td class="parts">\${s.p}</td>
-      <td class="printable">\${s.r}</td>
-      <td class="pct-cell">
-        <div class="bar-wrap">
-          <div class="bar" style="width:\${bw}%;background:\${c}"></div>
-          <span class="pct-label" style="color:\${c}">\${s.c}%</span>
+  const slice = filtered.slice(0, PAGE_SIZE);
+  grid.innerHTML = slice.map((s, idx) => {
+    const col = pctColor(s.c);
+    const imgHtml = s.img
+      ? \`<img src="\${s.img}" alt="\${esc(s.m)}" loading="lazy">\`
+      : '<div class="card-no-img">🧱</div>';
+    return \`<div class="card" role="button" tabindex="0"
+        style="border-left-color:\${col}"
+        onclick="showDetail(\${idx})"
+        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showDetail(\${idx});}">
+      <div class="card-img">\${imgHtml}</div>
+      <div class="card-body">
+        <div class="card-name">\${esc(s.m)}</div>
+        <div class="card-meta">\${s.y} · \${esc(s.t)}</div>
+        <div class="progress-wrap">
+          <div class="progress-bar" style="width:\${s.c}%;background:\${col}"></div>
         </div>
-      </td>
-    </tr>\`;
+        <div class="card-stat">\${s.rq} / \${s.q} pieces · <strong style="color:\${col}">\${s.c}%</strong></div>
+      </div>
+    </div>\`;
   }).join('');
-  const total = filtered.length;
-  const totalPages = Math.ceil(total / PAGE_SIZE);
-  document.getElementById('pageInfo').textContent = \`Page \${currentPage + 1} of \${totalPages} · \${total} sets\`;
-  document.getElementById('prevBtn').disabled = currentPage === 0;
-  document.getElementById('nextBtn').disabled = currentPage >= totalPages - 1;
+  document.getElementById('countBadge').textContent =
+    filtered.length > PAGE_SIZE
+      ? \`\${PAGE_SIZE} of \${filtered.length} sets\`
+      : \`\${filtered.length} sets\`;
 }
 
 function applyFilters() {
   const theme = document.getElementById('themeSelect').value;
-  const year = document.getElementById('yearSelect').value;
+  const year  = document.getElementById('yearSelect').value;
   const minPct = parseInt(document.getElementById('minPct').value) || 0;
-  const term = document.getElementById('searchBox').value.toLowerCase();
+  const term   = document.getElementById('searchBox').value.toLowerCase();
   filtered = DATA.filter(s => {
     if (theme !== '__all__' && s.t !== theme) return false;
-    if (year !== '__all__' && s.y !== parseInt(year)) return false;
+    if (year  !== '__all__' && s.y !== parseInt(year)) return false;
     if (s.c < minPct) return false;
-    if (term && !s.m.toLowerCase().includes(term) && !s.n.toLowerCase().includes(term) && !s.rb.toLowerCase().includes(term)) return false;
+    if (term && !s.m.toLowerCase().includes(term) &&
+        !s.n.toLowerCase().includes(term) &&
+        !s.rb.toLowerCase().includes(term)) return false;
     return true;
   });
   applySort();
 }
 
 function applySort() {
-  const numKeys = ['y','p','r','c'];
+  const numKeys = ['y', 'p', 'r', 'q', 'rq', 'c'];
   filtered = [...filtered].sort((a, b) => {
-    if (sortKey === 'rank') return 0;
     const av = a[sortKey], bv = b[sortKey];
-    if (numKeys.includes(sortKey)) return sortDir * (bv - av);
-    return sortDir * String(av).localeCompare(String(bv));
+    if (numKeys.includes(sortKey)) return bv - av;
+    return String(av).localeCompare(String(bv));
   });
-  currentPage = 0;
-  renderRows();
+  renderCards();
 }
 
 function doSort(key) {
-  if (sortKey === key) { sortDir *= -1; } else { sortKey = key; sortDir = -1; }
+  sortKey = key;
   applySort();
 }
-
-function prevPage() { if (currentPage > 0) { currentPage--; renderRows(); window.scrollTo(0, 0); } }
-function nextPage() { const tp = Math.ceil(filtered.length / PAGE_SIZE); if (currentPage < tp - 1) { currentPage++; renderRows(); window.scrollTo(0, 0); } }
 
 function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -464,11 +473,18 @@ function makeHaveList(parts) {
 let _currentSet = null;
 
 function showDetail(dataIdx) {
-  const s = DATA[dataIdx];
+  const s = filtered[dataIdx];
   _currentSet = s;
   document.getElementById('modalImg').src = s.img || '';
   document.getElementById('modalName').textContent = s.m;
-  document.getElementById('modalMeta').textContent = \`\${s.y} · \${s.t} · \${s.p} unique parts · \${s.r} printable (\${s.c}%)\`;
+  document.getElementById('modalSub').textContent = \`\${s.y} · \${s.t}\`;
+  const col = pctColor(s.c);
+  document.getElementById('modalBar').style.width = s.c + '%';
+  document.getElementById('modalBar').style.background = col;
+  document.getElementById('modalQty').innerHTML =
+    \`<span style="color:\${col}">\${s.c}%</span> — \${s.rq.toLocaleString()} / \${s.q.toLocaleString()} pieces printable\`;
+  document.getElementById('modalUnique').textContent =
+    \`\${s.r} / \${s.p} unique part types covered\`;
   const dets = getDets(s.i);
   const nd = dets.nd || [], h = dets.h || [];
   const showHave = nd.length === 0 && h.length > 0;
@@ -502,7 +518,7 @@ function showBuildGuide() {
     const partBl = 'https://www.bricklink.com/v2/catalog/catalogitem.page?P=' + encodeURIComponent(p);
     return \`<tr><td><a href="\${partRb}" target="_blank">\${ep}</a></td><td>\${name}</td><td><a href="\${partBl}" target="_blank">BrickLink</a></td></tr>\`;
   }).join('');
-  const printable = s.p > 0 ? Math.round(s.r / s.p * 100) : 0;
+  const printable = s.q > 0 ? s.c : 0;  // already quantity-weighted pct from DATA
   const html = \`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <title>Build Guide – \${esc(s.m)}</title>
 <style>
@@ -536,10 +552,10 @@ function showBuildGuide() {
     <h1>\${esc(s.m)}</h1>
     <div class="meta">Set \${esc(s.n)} &nbsp;·&nbsp; \${s.y} &nbsp;·&nbsp; \${esc(s.t)}</div>
     <div class="stats">
-      <div class="stat"><div class="val">\${s.p}</div><div class="lbl">Total Parts</div></div>
-      <div class="stat"><div class="val">\${s.r}</div><div class="lbl">Can Print</div></div>
-      <div class="stat"><div class="val">\${nd.length}</div><div class="lbl">Need to Buy</div></div>
-      <div class="stat"><div class="val">\${printable}%</div><div class="lbl">Printable</div></div>
+      <div class="stat"><div class="val">\${s.q}</div><div class="lbl">Total Pieces</div></div>
+      <div class="stat"><div class="val">\${s.rq}</div><div class="lbl">Printable Pieces</div></div>
+      <div class="stat"><div class="val">\${nd.length}</div><div class="lbl">Parts to Buy</div></div>
+      <div class="stat"><div class="val">\${printable}%</div><div class="lbl">Printable %</div></div>
     </div>
   </div>
 </div>
@@ -569,8 +585,9 @@ function closeDetail() {
 function closeModal(e) { if (e.target === document.getElementById('modalOverlay')) closeDetail(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 
-renderRows();
+applyFilters();
 </script>
+<div class="footer">${outputLabel} · ${total} sets · Generated ${new Date().toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'})}</div>
 </body>
 </html>`;
 }
