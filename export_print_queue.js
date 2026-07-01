@@ -50,7 +50,36 @@ function buildPartFileMap() {
   return map;
 }
 
-function loadRebrickableData() {
+async function loadInventoryParts() {
+  const { createReadStream } = require('fs');
+  const { createInterface } = require('readline');
+
+  console.log('Loading inventory_parts.csv (streaming)...');
+  const invParts = {};
+  let headers = null;
+  let count = 0;
+
+  await new Promise((resolve, reject) => {
+    const rl = createInterface({ input: createReadStream(path.join(RB_DIR, 'inventory_parts.csv')), crlfDelay: Infinity });
+    rl.on('line', line => {
+      if (!headers) { headers = splitCSVLine(line); return; }
+      const vals = splitCSVLine(line);
+      const row = {};
+      headers.forEach((h, i) => { row[h] = vals[i] ?? ''; });
+      if (!invParts[row.inventory_id]) invParts[row.inventory_id] = {};
+      const p = row.part_num.toLowerCase();
+      invParts[row.inventory_id][p] = (invParts[row.inventory_id][p] || 0) + (parseInt(row.quantity, 10) || 0);
+      count++;
+    });
+    rl.on('close', resolve);
+    rl.on('error', reject);
+  });
+
+  console.log(`inventory_parts: ${count} rows loaded`);
+  return invParts;
+}
+
+async function loadRebrickableData() {
   const sets = {};
   for (const row of parseCSV(fs.readFileSync(path.join(RB_DIR, 'sets.csv'), 'utf8')))
     sets[row.set_num] = row;
@@ -59,21 +88,14 @@ function loadRebrickableData() {
   for (const row of parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventories.csv'), 'utf8')))
     inventories[row.set_num] = row.id;
 
-  console.log('Loading inventory_parts.csv (large, please wait)...');
-  const invParts = {};
-  for (const row of parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventory_parts.csv'), 'utf8'))) {
-    if (!invParts[row.inventory_id]) invParts[row.inventory_id] = {};
-    const p = row.part_num.toLowerCase();
-    if (!invParts[row.inventory_id][p]) invParts[row.inventory_id][p] = 0;
-    invParts[row.inventory_id][p] += parseInt(row.quantity, 10) || 0;
-  }
+  const invParts = await loadInventoryParts();
 
   return { sets, inventories, invParts };
 }
 
-function exportPrintQueue(setNum, materials) {
+async function exportPrintQueue(setNum, materials) {
   const partFileMap = buildPartFileMap();
-  const { sets, inventories, invParts } = loadRebrickableData();
+  const { sets, inventories, invParts } = await loadRebrickableData();
 
   // Normalize set number (Rebrickable uses e.g. "42083-1")
   const setKey = Object.keys(sets).find(k => k === setNum || k.startsWith(setNum + '-'));
@@ -153,5 +175,5 @@ if (require.main === module) {
     materials = [m];
   }
 
-  exportPrintQueue(setNum, materials);
+  exportPrintQueue(setNum, materials).catch(err => { console.error(err); process.exit(1); });
 }
