@@ -79,4 +79,34 @@ console.log('Test 3c passed: inspect_3mf shows usage error when no file argument
 // Clean up test files
 fs.rmSync(testDir, { recursive: true });
 
+// Test 3: all three materials present
+const { PROFILES, MATERIALS } = require('./lego_profiles');
+
+for (const mat of ['ABS', 'PETG', 'PLA']) {
+  console.assert(PROFILES[mat], `FAIL: PROFILES.${mat} missing`);
+}
+console.log('Test 3 passed: ABS/PETG/PLA profiles exist');
+
+// Test 4: required keys present in each profile
+const REQUIRED_KEYS = [
+  'layer_height', 'wall_loops', 'top_shell_layers', 'bottom_shell_layers',
+  'sparse_infill_density', 'outer_wall_speed', 'initial_layer_speed',
+  'nozzle_temperature', 'fan_max_speed', 'seam_position', 'enable_support'
+];
+for (const mat of ['ABS', 'PETG', 'PLA']) {
+  for (const k of REQUIRED_KEYS) {
+    console.assert(k in PROFILES[mat], `FAIL: PROFILES.${mat} missing key "${k}"`);
+  }
+}
+console.log('Test 4 passed: all required keys present in all profiles');
+
+// Test 5: spot-check critical values from LEGO_Print_Guide_AD5X.md
+console.assert(PROFILES.ABS.layer_height === 0.1, 'FAIL: ABS layer_height should be 0.1');
+console.assert(PROFILES.ABS.wall_loops === 4, 'FAIL: ABS wall_loops should be 4');
+console.assert(PROFILES.ABS.nozzle_temperature[0] === 245, 'FAIL: ABS nozzle should be 245');
+console.assert(PROFILES.ABS.fan_max_speed[0] === 0, 'FAIL: ABS fan should be OFF (0)');
+console.assert(PROFILES.PETG.nozzle_temperature[0] === 235, 'FAIL: PETG nozzle should be 235');
+console.assert(PROFILES.PLA.fan_max_speed[0] === 100, 'FAIL: PLA fan should be 100%');
+console.log('Test 5 passed: critical LEGO profile values correct');
+
 console.log('All tests passed!');
