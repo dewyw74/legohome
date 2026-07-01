@@ -1,6 +1,6 @@
 const { build3mfFromStl } = require('./ldraw_utils');
 const AdmZip = require('adm-zip');
-const { execSync } = require('child_process');
+const { execSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -67,14 +67,14 @@ try {
 }
 
 // Test 3c: inspect_3mf with no args should show usage error
-try {
-  execSync('node inspect_3mf.js', { encoding: 'utf8' });
-  console.error('FAIL Test 3c: should have failed with usage error');
+const result = spawnSync('node', ['inspect_3mf.js'], { encoding: 'utf8' });
+if (result.status === 0) {
+  console.error('FAIL Test 3c: should have exited with non-zero status');
   process.exit(1);
-} catch(e) {
-  console.assert(e.stderr.includes('Usage: node inspect_3mf.js'), 'FAIL: should show usage message');
-  console.log('Test 3c passed: inspect_3mf shows usage error when no file argument');
 }
+const output = result.stderr + result.stdout;
+console.assert(output.includes('Usage: node inspect_3mf.js'), 'FAIL: should show usage message');
+console.log('Test 3c passed: inspect_3mf shows usage error when no file argument');
 
 // Clean up test files
 fs.rmSync(testDir, { recursive: true });

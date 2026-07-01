@@ -7,7 +7,13 @@ const fs = require('fs');
 const file = process.argv[2];
 if (!file) { console.error('Usage: node inspect_3mf.js <file.3mf>'); process.exit(1); }
 
-const zip = new AdmZip(path.resolve(file));
+const resolvedPath = path.resolve(file);
+if (!fs.existsSync(resolvedPath)) {
+  console.error(`Error: file not found: ${file}`);
+  process.exit(1);
+}
+
+const zip = new AdmZip(resolvedPath);
 
 console.log('\n=== ZIP entries ===');
 zip.getEntries().forEach(e => console.log(' ', e.entryName, `(${e.header.size} bytes)`));
