@@ -85,27 +85,31 @@ function xmlEsc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function _build3mf(name, verts, tris) {
+function _build3mf(name, verts, tris, settings) {
   const vs = verts.map(([x,y,z]) =>
     `        <vertex x="${x.toFixed(4)}" y="${y.toFixed(4)}" z="${z.toFixed(4)}"/>`).join('\n');
   const ts = tris.map(([a,b,c]) =>
     `        <triangle v1="${a}" v2="${b}" v3="${c}"/>`).join('\n');
   const model = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n  <metadata name="Title">${xmlEsc(name)}</metadata>\n  <resources>\n    <object id="1" name="${xmlEsc(name)}" type="model">\n      <mesh>\n        <vertices>\n${vs}\n        </vertices>\n        <triangles>\n${ts}\n        </triangles>\n      </mesh>\n    </object>\n  </resources>\n  <build><item objectid="1"/></build>\n</model>`;
-  const ct = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/octet-stream"/></Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
-  return makeZip([
+  const entries = [
     { name: '[Content_Types].xml', data: Buffer.from(ct) },
     { name: '_rels/.rels',         data: Buffer.from(rels) },
     { name: '3D/3dmodel.model',    data: Buffer.from(model) }
-  ]);
+  ];
+  if (settings) {
+    entries.push({ name: 'Metadata/project_settings.config', data: Buffer.from(JSON.stringify(settings, null, 2)) });
+  }
+  return makeZip(entries);
 }
 
-function build3mfFromLdraw(name, verts, tris) {
-  return _build3mf(name, verts.map(([x,y,z]) => [x*LDRAW_SCALE, y*LDRAW_SCALE, z*LDRAW_SCALE]), tris);
+function build3mfFromLdraw(name, verts, tris, settings) {
+  return _build3mf(name, verts.map(([x,y,z]) => [x*LDRAW_SCALE, y*LDRAW_SCALE, z*LDRAW_SCALE]), tris, settings);
 }
 
-function build3mfFromStl(name, mesh) {
-  return _build3mf(name, mesh.verts, mesh.tris);
+function build3mfFromStl(name, mesh, settings) {
+  return _build3mf(name, mesh.verts, mesh.tris, settings);
 }
 
 function readBinaryStl(buf) {
