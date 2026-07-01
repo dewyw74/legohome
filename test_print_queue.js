@@ -1,5 +1,8 @@
 const { build3mfFromStl } = require('./ldraw_utils');
 const AdmZip = require('adm-zip');
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 // Minimal valid mesh
 const mesh = { verts: [[0,0,0],[1,0,0],[0,1,0]], tris: [[0,1,2]] };
@@ -26,3 +29,54 @@ const parsed = JSON.parse(meta2);
 console.assert(parsed.layer_height === 0.1, 'FAIL: layer_height should be 0.1');
 console.assert(parsed.wall_loops === 4, 'FAIL: wall_loops should be 4');
 console.log('Test 2 passed: settings embedded and round-trip correctly');
+
+// Test 3: inspect_3mf tool works on generated 3MF files
+const testDir = path.join(__dirname, '.test_3mf_tmp');
+if (!fs.existsSync(testDir)) fs.mkdirSync(testDir);
+
+// Write geometry-only file for testing
+const geomOnlyPath = path.join(testDir, 'geom_only.3mf');
+fs.writeFileSync(geomOnlyPath, buf1);
+
+// Write settings file for testing
+const withSettingsPath = path.join(testDir, 'with_settings.3mf');
+fs.writeFileSync(withSettingsPath, buf2);
+
+// Test 3a: inspect_3mf on geometry-only file should indicate no metadata
+try {
+  const output1 = execSync(`node inspect_3mf.js "${geomOnlyPath}"`, { encoding: 'utf8' });
+  console.assert(output1.includes('No Metadata/project_settings.config found'),
+    'FAIL: should indicate no metadata for geometry-only file');
+  console.log('Test 3a passed: inspect_3mf handles geometry-only files');
+} catch(e) {
+  console.error('FAIL Test 3a: inspect_3mf error on geometry-only file:', e.message);
+  process.exit(1);
+}
+
+// Test 3b: inspect_3mf on settings file should show metadata
+try {
+  const output2 = execSync(`node inspect_3mf.js "${withSettingsPath}"`, { encoding: 'utf8' });
+  console.assert(output2.includes('layer_height'), 'FAIL: should show layer_height key');
+  console.assert(output2.includes('0.1'), 'FAIL: should show layer_height value');
+  console.assert(output2.includes('wall_loops'), 'FAIL: should show wall_loops key');
+  console.assert(output2.includes('4'), 'FAIL: should show wall_loops value');
+  console.log('Test 3b passed: inspect_3mf extracts and displays metadata correctly');
+} catch(e) {
+  console.error('FAIL Test 3b: inspect_3mf error on settings file:', e.message);
+  process.exit(1);
+}
+
+// Test 3c: inspect_3mf with no args should show usage error
+try {
+  execSync('node inspect_3mf.js', { encoding: 'utf8' });
+  console.error('FAIL Test 3c: should have failed with usage error');
+  process.exit(1);
+} catch(e) {
+  console.assert(e.stderr.includes('Usage: node inspect_3mf.js'), 'FAIL: should show usage message');
+  console.log('Test 3c passed: inspect_3mf shows usage error when no file argument');
+}
+
+// Clean up test files
+fs.rmSync(testDir, { recursive: true });
+
+console.log('All tests passed!');
