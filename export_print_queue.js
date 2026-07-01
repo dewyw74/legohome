@@ -43,7 +43,7 @@ function buildPartFileMap() {
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith('.3mf')) continue;
-      const partNum = f.replace('.3mf', '').toLowerCase();
+      const partNum = f.slice(0, -4).toLowerCase();
       if (!map.has(partNum)) map.set(partNum, path.join(dir, f));
     }
   }
@@ -85,8 +85,14 @@ async function loadRebrickableData() {
     sets[row.set_num] = row;
 
   const inventories = {};
-  for (const row of parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventories.csv'), 'utf8')))
-    inventories[row.set_num] = row.id;
+  const invVersions = {};
+  for (const row of parseCSV(fs.readFileSync(path.join(RB_DIR, 'inventories.csv'), 'utf8'))) {
+    // Only keep the latest version per set
+    if (!inventories[row.set_num] || parseInt(row.version, 10) > (invVersions[row.set_num] || 0)) {
+      inventories[row.set_num] = row.id;
+      invVersions[row.set_num] = parseInt(row.version, 10);
+    }
+  }
 
   const invParts = await loadInventoryParts();
 
@@ -118,9 +124,11 @@ async function exportPrintQueue(setNum, materials) {
   let checklist = `# Print Queue: ${setInfo.name} (${setKey})\n\n`;
   checklist += `Generated: ${new Date().toISOString().slice(0, 10)}\n`;
   checklist += `Materials: ${materials.join(', ')}\n\n`;
-  checklist += `${printable.length} printable parts × ${materials.length} materials = ${printable.length * materials.length} files\n\n---\n\n`;
 
   let fileCount = 0;
+  let skippedCount = 0;
+  let content = '';
+
   for (const [partNum, qty] of printable) {
     const srcPath = partFileMap.get(partNum);
     const srcBuf = fs.readFileSync(srcPath);
@@ -130,21 +138,25 @@ async function exportPrintQueue(setNum, materials) {
       // Source is already a 3MF — copy with settings injected
       // For now, report and skip (most files are .3mf, not STL)
       console.warn(`  [skip] ${partNum}: source is 3MF, not STL — settings not injected`);
-      checklist += `### ${partNum} × ${qty}\n- [ ] Source is 3MF (settings injection not yet supported)\n\n`;
+      content += `### ${partNum} × ${qty}\n- [ ] Source is 3MF (settings injection not yet supported)\n\n`;
+      skippedCount++;
       continue;
     }
 
-    checklist += `### ${partNum} × ${qty}\n`;
+    content += `### ${partNum} × ${qty}\n`;
     for (const mat of materials) {
       const outName = `${partNum}_x${qty}_${mat}.3mf`;
       const outPath = path.join(outDir, outName);
       const buf = build3mfFromStl(partNum, mesh, PROFILES[mat]);
       fs.writeFileSync(outPath, buf);
       fileCount++;
-      checklist += `- [ ] ${outName}\n`;
+      content += `- [ ] ${outName}\n`;
     }
-    checklist += '\n';
+    content += '\n';
   }
+
+  checklist += `${fileCount} files written (${printable.length - skippedCount} parts × ${materials.length} materials; ${skippedCount} pre-built 3MF sources skipped)\n\n---\n\n`;
+  checklist += content;
 
   const checklistPath = path.join(outDir, 'CHECKLIST.md');
   fs.writeFileSync(checklistPath, checklist);
