@@ -109,4 +109,19 @@ console.assert(PROFILES.PETG.nozzle_temperature[0] === 235, 'FAIL: PETG nozzle s
 console.assert(PROFILES.PLA.fan_max_speed[0] === 100, 'FAIL: PLA fan should be 100%');
 console.log('Test 5 passed: critical LEGO profile values correct');
 
+// Test 6: buildPartFileMap finds .3mf files
+const { buildPartFileMap } = require('./export_print_queue');
+const partMap = buildPartFileMap();
+console.assert(partMap instanceof Map, 'FAIL: buildPartFileMap should return a Map');
+console.assert(partMap.size > 0, 'FAIL: partMap should have entries (lego/ folder must exist)');
+console.log(`Test 6 passed: buildPartFileMap found ${partMap.size} parts`);
+
+// Test 7: parseCSV handles quoted fields
+const { parseCSV } = require('./export_print_queue');
+const csv = 'a,b,c\n"1,2",3,4\n5,6,7';
+const rows = parseCSV(csv);
+console.assert(rows.length === 2, 'FAIL: should parse 2 data rows');
+console.assert(rows[0].a === '1,2', 'FAIL: quoted field should include comma');
+console.log('Test 7 passed: parseCSV handles quoted fields');
+
 console.log('All tests passed!');
