@@ -116,7 +116,7 @@ function buildSetCatalogFromAgg(sets, inventories, invPartsAgg, partFileMap) {
     if (!inv) continue;
     const parts = invMap[inv.id];
     if (!parts || !Object.keys(parts).length) continue;
-    catalog[s.set_num] = { name: s.name, parts };
+    catalog[s.set_num] = { name: s.name, year: s.year || '', theme_id: s.theme_id || '', img_url: s.img_url || '', parts };
   }
   return catalog;
 }
@@ -166,7 +166,13 @@ async function loadSetData(base) {
   return { sets, inventories, invParts };
 }
 
-module.exports = { parseCSV, normalizeParts, buildSetCatalog, buildSetCatalogFromAgg, loadParts, loadSetData, buildPartFileMap, scanExisting3mf, CATEGORIES };
+function loadThemes(base) {
+  const f = path.join(base, 'rb_data', 'themes.csv');
+  if (!fs.existsSync(f)) return [];
+  return parseCSV(fs.readFileSync(f, 'utf8'));
+}
+
+module.exports = { parseCSV, normalizeParts, buildSetCatalog, buildSetCatalogFromAgg, loadParts, loadSetData, loadThemes, buildPartFileMap, scanExisting3mf, CATEGORIES };
 
 // ── Build script (run directly) ──────────────────────────────────────────────
 
@@ -203,9 +209,15 @@ async function downloadVendors(vendorDir) {
   };
 }
 
-function generateHtml(parts, setCatalog, vendor) {
-  const partsJson = JSON.stringify(parts).replace(/<\/script>/gi, '<\\/script>');
-  const setsJson  = JSON.stringify(setCatalog).replace(/<\/script>/gi, '<\\/script>');
+function generateHtml(parts, setCatalog, vendor, themes) {
+  const partsJson  = JSON.stringify(parts).replace(/<\/script>/gi, '<\\/script>');
+  const setsJson   = JSON.stringify(setCatalog).replace(/<\/script>/gi, '<\\/script>');
+  // Build themes list: only themes that appear in the set catalog, sorted by name
+  const usedThemeIds = new Set(Object.values(setCatalog).map(s => s.theme_id).filter(Boolean));
+  const filteredThemes = (themes || [])
+    .filter(t => usedThemeIds.has(t.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const themesJson = JSON.stringify(filteredThemes).replace(/<\/script>/gi, '<\\/script>');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -262,6 +274,27 @@ body{font-family:Arial,sans-serif;font-size:13px;color:#222;background:#f0f0f0;h
 #footer select{padding:4px 8px;border-radius:4px;border:1px solid #555;background:#2a2a4e;color:#fff;font-size:12px}
 #export-btn{padding:6px 16px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;font-size:12px}
 #export-btn:disabled{background:#555;cursor:default}
+/* ── Browse overlay ── */
+#browse-btn{background:#8e44ad;color:#fff;border:none;padding:6px 14px;border-radius:4px;cursor:pointer;font-weight:bold;white-space:nowrap;font-size:12px}
+#browse-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;flex-direction:column}
+#browse-overlay.open{display:flex}
+#browse-header{background:#1a1a2e;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+#browse-header h2{color:#fff;font-size:16px;flex:1}
+#browse-controls{display:flex;gap:8px;align-items:center}
+#browse-controls select,#browse-controls input{padding:5px 8px;border-radius:4px;border:1px solid #555;background:#2a2a4e;color:#fff;font-size:12px}
+#browse-controls select{width:220px}
+#browse-controls input{width:180px}
+#browse-close{background:#e74c3c;color:#fff;border:none;padding:6px 14px;border-radius:4px;cursor:pointer;font-weight:bold;font-size:12px}
+#browse-body{flex:1;overflow-y:auto;padding:16px 20px}
+#browse-stats{color:#aaa;font-size:12px;margin-bottom:12px}
+#set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.set-card{background:#fff;border-radius:6px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color 0.15s}
+.set-card:hover{border-color:#8e44ad}
+.set-card img{width:100%;height:110px;object-fit:contain;background:#f5f5f5;display:block}
+.set-card .set-info{padding:8px 10px}
+.set-card .set-name{font-size:12px;font-weight:600;line-height:1.3;margin-bottom:4px;color:#1a1a2e}
+.set-card .set-meta{font-size:11px;color:#888}
+.set-card .set-printable{font-size:11px;color:#27ae60;font-weight:bold}
 </style>
 </head>
 <body>
@@ -280,6 +313,7 @@ body{font-family:Arial,sans-serif;font-size:13px;color:#222;background:#f0f0f0;h
     </select>
     <input id="set-filter" placeholder="Set # e.g. 42083" oninput="applyFilters()">
   </div>
+  <button id="browse-btn" onclick="openBrowse()">🗂 Browse Sets</button>
   <button id="grant-btn" onclick="grantAccess()">📁 Grant Access</button>
 </div>
 
@@ -324,10 +358,26 @@ body{font-family:Arial,sans-serif;font-size:13px;color:#222;background:#f0f0f0;h
   <button id="export-btn" disabled onclick="exportQueue()">Export Queue HTML</button>
 </div>
 
+<div id="browse-overlay">
+  <div id="browse-header">
+    <h2>🗂 Browse LEGO Sets</h2>
+    <div id="browse-controls">
+      <select id="browse-theme" onchange="renderSetGrid()"><option value="">All Themes</option></select>
+      <input id="browse-search" placeholder="Search sets…" oninput="renderSetGrid()">
+    </div>
+    <button id="browse-close" onclick="closeBrowse()">✕ Close</button>
+  </div>
+  <div id="browse-body">
+    <div id="browse-stats"></div>
+    <div id="set-grid"></div>
+  </div>
+</div>
+
 <script>
 // ── Embedded data ──
-const PARTS = ${partsJson};
-const SETS  = ${setsJson};
+const PARTS  = ${partsJson};
+const SETS   = ${setsJson};
+const THEMES = ${themesJson};
 </script>
 <script>
 ${vendor.three}
@@ -346,6 +396,7 @@ let activePart = null;    // Part object shown in detail panel
 let activeMat = 'ABS';
 let queue = new Map();    // filename -> { part, material }
 let currentFileBuffer = null; // ArrayBuffer of active part's .3mf
+let loadGen = 0;              // incremented on each load3D call to cancel stale loads
 
 // ── File System Access ──
 async function grantAccess() {
@@ -490,25 +541,35 @@ function initRenderer() {
 }
 
 async function load3D(part) {
+  const gen = ++loadGen;
   const msg = document.getElementById('viewer-msg');
   if (!fsRoot) { msg.textContent = '📁 Grant folder access first'; msg.style.display = 'flex'; return; }
   msg.textContent = 'Loading…'; msg.style.display = 'flex';
   initRenderer();
-  // Clear previous mesh
-  scene.children.filter(c => c.isMesh || c.isGroup).forEach(c => scene.remove(c));
 
   const fh = await getFileHandle(part.category, part.filename);
+  if (gen !== loadGen) return;
   if (!fh) { msg.textContent = 'File not found in selected folder'; return; }
 
   const file = await fh.getFile();
+  if (gen !== loadGen) return;
   const buffer = await file.arrayBuffer();
+  if (gen !== loadGen) return;
+
   currentFileBuffer = buffer;
   document.getElementById('download-btn').disabled = false;
 
+  // Yield before synchronous parse so UI stays responsive
+  await new Promise(r => setTimeout(r, 0));
+  if (gen !== loadGen) return;
+
   const loader = new THREE.ThreeMFLoader();
   const obj = loader.parse(buffer);
+  if (gen !== loadGen) return;
 
-  // Centre and scale to fit
+  // Clear old model only now that new one is ready
+  scene.children.filter(c => c.isMesh || c.isGroup).forEach(c => scene.remove(c));
+
   const box = new THREE.Box3().setFromObject(obj);
   const centre = box.getCenter(new THREE.Vector3());
   obj.position.sub(centre);
@@ -593,6 +654,75 @@ tr:nth-child(even){background:#f5f5f5}</style></head><body>
   URL.revokeObjectURL(url);
 }
 
+// ── Browse overlay ──
+function openBrowse() {
+  // Populate theme dropdown
+  const sel = document.getElementById('browse-theme');
+  if (sel.options.length === 1) {
+    THEMES.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id; o.textContent = t.name;
+      sel.appendChild(o);
+    });
+  }
+  document.getElementById('browse-overlay').classList.add('open');
+  renderSetGrid();
+}
+
+function closeBrowse() {
+  document.getElementById('browse-overlay').classList.remove('open');
+}
+
+function renderSetGrid() {
+  const themeId = document.getElementById('browse-theme').value;
+  const q = document.getElementById('browse-search').value.trim().toLowerCase();
+
+  let entries = Object.entries(SETS);
+  if (themeId) entries = entries.filter(([, s]) => s.theme_id === themeId);
+  if (q) entries = entries.filter(([num, s]) =>
+    s.name.toLowerCase().includes(q) || num.toLowerCase().includes(q));
+
+  // Sort by year desc, then name
+  entries.sort(([, a], [, b]) => (b.year || '0').localeCompare(a.year || '0') || a.name.localeCompare(b.name));
+
+  document.getElementById('browse-stats').textContent =
+    entries.length + ' sets' + (themeId || q ? ' (filtered)' : '');
+
+  document.getElementById('set-grid').innerHTML = entries.map(([setNum, s]) => {
+    const printCount = Object.keys(s.parts).length;
+    const imgTag = s.img_url
+      ? \`<img src="\${s.img_url}" alt="" loading="lazy" onerror="this.style.display='none'">\`
+      : \`<div style="height:110px;background:#eee;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:22px">🧱</div>\`;
+    return \`<div class="set-card" onclick="selectSetFromBrowse('\${setNum}')">
+      \${imgTag}
+      <div class="set-info">
+        <div class="set-name">\${s.name}</div>
+        <div class="set-meta">#\${setNum.replace(/-1$/, '')} · \${s.year || '?'}</div>
+        <div class="set-printable">\${printCount} printable part\${printCount !== 1 ? 's' : ''}</div>
+      </div>
+    </div>\`;
+  }).join('');
+}
+
+function selectSetFromBrowse(setNum) {
+  closeBrowse();
+  // Strip version suffix for the filter (42083-1 → 42083)
+  const num = setNum.replace(/-\d+$/, '');
+  document.getElementById('set-filter').value = num;
+  applyFilters();
+  // Show set info in viewer message
+  const s = SETS[setNum];
+  if (s) {
+    const msg = document.getElementById('viewer-msg');
+    msg.textContent = s.name + ' — select a part to view in 3D';
+    msg.style.display = 'flex';
+    if (renderer) scene.children.filter(c => c.isMesh || c.isGroup).forEach(c => scene.remove(c));
+    activePart = null;
+    currentFileBuffer = null;
+    document.getElementById('download-btn').disabled = true;
+  }
+}
+
 // ── Init ──
 applyFilters();
 </script>
@@ -615,17 +745,20 @@ async function main() {
 
   console.log('Loading set data...');
   let setCatalog = {};
+  let themes = [];
   try {
     const { sets, inventories, invParts } = await loadSetData(base);
     const pfm = buildPartFileMap(parts);
     setCatalog = buildSetCatalogFromAgg(sets, inventories, invParts, pfm);
+    themes = loadThemes(base);
     console.log(`  ${Object.keys(setCatalog).length} sets with printable parts`);
+    console.log(`  ${themes.length} themes loaded`);
   } catch (e) {
     console.log(`  (no rb_data: ${e.message})`);
   }
 
   console.log('Generating index.html...');
-  const html = generateHtml(parts, setCatalog, vendor);
+  const html = generateHtml(parts, setCatalog, vendor, themes);
   fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
   const sizeMB = (html.length / 1024 / 1024).toFixed(1);
   console.log(`  catalog-ui/index.html — ${sizeMB} MB`);
