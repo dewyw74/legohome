@@ -204,8 +204,8 @@ async function downloadVendors(vendorDir) {
 }
 
 function generateHtml(parts, setCatalog, vendor) {
-  const partsJson = JSON.stringify(parts);
-  const setsJson  = JSON.stringify(setCatalog);
+  const partsJson = JSON.stringify(parts).replace(/<\/script>/gi, '<\\/script>');
+  const setsJson  = JSON.stringify(setCatalog).replace(/<\/script>/gi, '<\\/script>');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -409,8 +409,8 @@ function renderList(setQty) {
     const active  = activePart?.filename === p.filename ? ' active' : '';
     const qty     = setQty?.[p.filename];
     const qtyTag  = qty ? \`<span class="qty">\${qty}×</span>\` : '';
-    return \`<div class="part-row\${active}" data-fn="\${p.filename}" onclick="selectPart('\${p.filename}')">
-      <input type="checkbox" \${checked} onclick="event.stopPropagation();toggleQueue('\${p.filename}')">
+    return \`<div class="part-row\${active}" data-fn="\${p.filename}" onclick="selectPart(this.dataset.fn)">
+      <input type="checkbox" \${checked} onclick="event.stopPropagation();toggleQueue(this.closest('[data-fn]').dataset.fn)">
       <span class="name">\${p.displayName}</span>
       \${qtyTag}
       <span class="pnum">\${p.partNum}</span>
