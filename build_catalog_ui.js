@@ -81,7 +81,20 @@ function buildPartFileMap(parts) {
 }
 
 function buildSetCatalog(sets, inventories, invParts, partFileMap) {
-  // invParts: pre-aggregated { [inventory_id]: { [part_num_lower]: quantity } }
+  // invParts: array of {inventory_id, part_num, quantity, is_spare} row objects
+  const invPartsAgg = {};
+  for (const row of invParts) {
+    if (row.is_spare === 't') continue;
+    const invId = row.inventory_id;
+    const partNum = row.part_num.toLowerCase();
+    if (!invPartsAgg[invId]) invPartsAgg[invId] = {};
+    invPartsAgg[invId][partNum] = (invPartsAgg[invId][partNum] || 0) + (parseInt(row.quantity, 10) || 0);
+  }
+  return buildSetCatalogFromAgg(sets, inventories, invPartsAgg, partFileMap);
+}
+
+function buildSetCatalogFromAgg(sets, inventories, invPartsAgg, partFileMap) {
+  // invPartsAgg: pre-aggregated { [inventory_id]: { [part_num_lower]: quantity } }
   const latestInv = {};
   for (const r of inventories) {
     if (!latestInv[r.set_num] || parseInt(r.version) > parseInt(latestInv[r.set_num].version)) {
@@ -89,7 +102,7 @@ function buildSetCatalog(sets, inventories, invParts, partFileMap) {
     }
   }
   const invMap = {};
-  for (const [invId, partQtys] of Object.entries(invParts)) {
+  for (const [invId, partQtys] of Object.entries(invPartsAgg)) {
     for (const [partNum, qty] of Object.entries(partQtys)) {
       const fn = partFileMap[partNum];
       if (!fn) continue;
@@ -153,7 +166,7 @@ async function loadSetData(base) {
   return { sets, inventories, invParts };
 }
 
-module.exports = { parseCSV, normalizeParts, buildSetCatalog, loadParts, loadSetData, buildPartFileMap, scanExisting3mf, CATEGORIES };
+module.exports = { parseCSV, normalizeParts, buildSetCatalog, buildSetCatalogFromAgg, loadParts, loadSetData, buildPartFileMap, scanExisting3mf, CATEGORIES };
 
 // ── Build script (run directly) ──────────────────────────────────────────────
 
@@ -601,7 +614,7 @@ async function main() {
   try {
     const { sets, inventories, invParts } = await loadSetData(base);
     const pfm = buildPartFileMap(parts);
-    setCatalog = buildSetCatalog(sets, inventories, invParts, pfm);
+    setCatalog = buildSetCatalogFromAgg(sets, inventories, invParts, pfm);
     console.log(`  ${Object.keys(setCatalog).length} sets with printable parts`);
   } catch (e) {
     console.log(`  (no rb_data: ${e.message})`);
