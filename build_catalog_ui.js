@@ -126,3 +126,465 @@ function loadSetData(base) {
 }
 
 module.exports = { parseCSV, normalizeParts, buildSetCatalog, loadParts, loadSetData, buildPartFileMap, scanExisting3mf, CATEGORIES };
+
+// ── Build script (run directly) ──────────────────────────────────────────────
+
+async function downloadVendors(vendorDir) {
+  const https = require('https');
+  const files = {
+    'three.min.js':      'https://unpkg.com/three@0.128.0/build/three.min.js',
+    '3MFLoader.js':      'https://unpkg.com/three@0.128.0/examples/js/loaders/3MFLoader.js',
+    'OrbitControls.js':  'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
+  };
+  fs.mkdirSync(vendorDir, { recursive: true });
+  for (const [name, url] of Object.entries(files)) {
+    const dest = path.join(vendorDir, name);
+    if (fs.existsSync(dest)) { console.log(`  cached: ${name}`); continue; }
+    console.log(`  downloading: ${name}`);
+    await new Promise((resolve, reject) => {
+      const file = fs.createWriteStream(dest);
+      https.get(url, res => {
+        if (res.statusCode === 301 || res.statusCode === 302) {
+          file.close();
+          fs.unlinkSync(dest);
+          https.get(res.headers.location, res2 => res2.pipe(file).on('finish', resolve).on('error', reject))
+            .on('error', reject);
+          return;
+        }
+        res.pipe(file).on('finish', resolve).on('error', reject);
+      }).on('error', reject);
+    });
+  }
+  return {
+    three:        fs.readFileSync(path.join(vendorDir, 'three.min.js'), 'utf8'),
+    threeMF:      fs.readFileSync(path.join(vendorDir, '3MFLoader.js'), 'utf8'),
+    orbitControls: fs.readFileSync(path.join(vendorDir, 'OrbitControls.js'), 'utf8')
+  };
+}
+
+function generateHtml(parts, setCatalog, vendor) {
+  const partsJson = JSON.stringify(parts);
+  const setsJson  = JSON.stringify(setCatalog);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEGO Print Catalog</title>
+<style>
+/* ── Reset & base ── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:13px;color:#222;background:#f0f0f0;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+/* ── Header ── */
+#header{background:#1a1a2e;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+#header h1{font-size:18px;white-space:nowrap}
+#header .filters{display:flex;gap:8px;align-items:center;flex:1}
+#header input,#header select{padding:5px 8px;border-radius:4px;border:1px solid #555;background:#2a2a4e;color:#fff;font-size:12px}
+#header input{width:160px}
+#header select{width:120px}
+#set-filter{width:90px}
+#grant-btn{background:#e74c3c;color:#fff;border:none;padding:6px 14px;border-radius:4px;cursor:pointer;font-weight:bold;white-space:nowrap;font-size:12px}
+#grant-btn.granted{background:#27ae60}
+/* ── Main layout ── */
+#main{display:flex;flex:1;overflow:hidden}
+/* ── Catalog list ── */
+#list-panel{width:340px;flex-shrink:0;display:flex;flex-direction:column;border-right:2px solid #ddd;background:#fff}
+#list-toolbar{padding:6px 10px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;gap:6px}
+#list-toolbar button{padding:3px 10px;border:1px solid #bbb;border-radius:3px;cursor:pointer;font-size:11px;background:#fff}
+#list-toolbar button:hover{background:#e8e8e8}
+#list-count{font-size:11px;color:#888;margin-left:auto;line-height:1.8}
+#parts-list{flex:1;overflow-y:auto}
+.part-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.part-row:hover{background:#f9f9f9}
+.part-row.active{background:#e8f4fd}
+.part-row input[type=checkbox]{width:14px;height:14px;cursor:pointer;flex-shrink:0}
+.part-row .name{flex:1;font-size:12px;font-weight:500;line-height:1.3}
+.part-row .qty{font-size:10px;color:#fff;background:#2980b9;border-radius:10px;padding:1px 6px;flex-shrink:0}
+.part-row .pnum{font-size:10px;color:#999;font-family:monospace;flex-shrink:0}
+/* ── Detail panel ── */
+#detail-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+#viewer-wrap{flex:1;position:relative;background:#2a2a3e;min-height:0}
+#viewer-canvas{width:100%;height:100%;display:block}
+#viewer-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px}
+#part-info{padding:14px 18px;border-top:1px solid #eee;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}
+#part-info .label{color:#888;font-weight:bold}
+#part-info .val{color:#222}
+#part-actions{padding:10px 18px;border-top:1px solid #eee;display:flex;gap:10px;align-items:center;flex-shrink:0}
+.mat-btn{padding:5px 14px;border:2px solid #bbb;border-radius:4px;cursor:pointer;font-size:12px;background:#fff;font-weight:bold}
+.mat-btn.active{background:#1a1a2e;color:#fff;border-color:#1a1a2e}
+#download-btn{margin-left:auto;padding:7px 18px;background:#27ae60;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;font-size:12px}
+#download-btn:disabled{background:#bbb;cursor:default}
+#queue-btn{padding:7px 14px;background:#2980b9;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;font-size:12px}
+/* ── Footer queue bar ── */
+#footer{background:#1a1a2e;color:#fff;padding:8px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px}
+#queue-count{flex:1}
+#footer select{padding:4px 8px;border-radius:4px;border:1px solid #555;background:#2a2a4e;color:#fff;font-size:12px}
+#export-btn{padding:6px 16px;background:#e74c3c;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;font-size:12px}
+#export-btn:disabled{background:#555;cursor:default}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>🧱 LEGO Print Catalog</h1>
+  <div class="filters">
+    <input id="search" placeholder="Search name or part #" oninput="applyFilters()">
+    <select id="cat-filter" onchange="applyFilters()">
+      <option value="">All Categories</option>
+      <option value="bricks">Bricks</option>
+      <option value="plates">Plates</option>
+      <option value="technic">Technic</option>
+      <option value="tiles">Tiles</option>
+      <option value="duplo">Duplo</option>
+    </select>
+    <input id="set-filter" placeholder="Set # e.g. 42083" oninput="applyFilters()">
+  </div>
+  <button id="grant-btn" onclick="grantAccess()">📁 Grant Access</button>
+</div>
+
+<div id="main">
+  <div id="list-panel">
+    <div id="list-toolbar">
+      <button onclick="selectAll()">Select All</button>
+      <button onclick="clearAll()">Clear</button>
+      <span id="list-count"></span>
+    </div>
+    <div id="parts-list"></div>
+  </div>
+  <div id="detail-panel">
+    <div id="viewer-wrap">
+      <canvas id="viewer-canvas"></canvas>
+      <div id="viewer-msg">Select a part to view its 3D model</div>
+    </div>
+    <div id="part-info">
+      <span class="label">Name</span><span class="val" id="info-name">—</span>
+      <span class="label">Part #</span><span class="val" id="info-partnum">—</span>
+      <span class="label">Category</span><span class="val" id="info-cat">—</span>
+      <span class="label">File</span><span class="val" id="info-file">—</span>
+      <span class="label">Status</span><span class="val" id="info-status">—</span>
+    </div>
+    <div id="part-actions">
+      <span style="font-size:11px;color:#888">Material:</span>
+      <button class="mat-btn active" data-mat="ABS" onclick="selectMat('ABS')">ABS</button>
+      <button class="mat-btn" data-mat="PETG" onclick="selectMat('PETG')">PETG</button>
+      <button class="mat-btn" data-mat="PLA" onclick="selectMat('PLA')">PLA</button>
+      <button id="download-btn" disabled onclick="downloadCurrent()">⬇ Download for Print</button>
+      <button id="queue-btn" onclick="addToQueue()">+ Add to Queue</button>
+    </div>
+  </div>
+</div>
+
+<div id="footer">
+  <span id="queue-count">Print Queue: 0 parts selected</span>
+  <span style="color:#aaa">Batch material:</span>
+  <select id="queue-mat">
+    <option>ABS</option><option>PETG</option><option>PLA</option>
+  </select>
+  <button id="export-btn" disabled onclick="exportQueue()">Export Queue HTML</button>
+</div>
+
+<script>
+// ── Embedded data ──
+const PARTS = ${partsJson};
+const SETS  = ${setsJson};
+</script>
+<script>
+${vendor.three}
+</script>
+<script>
+${vendor.threeMF}
+</script>
+<script>
+${vendor.orbitControls}
+</script>
+<script>
+// ── App state ──
+let fsRoot = null;        // FileSystemDirectoryHandle for lego-catalog/
+let filtered = [];        // currently visible parts
+let activePart = null;    // Part object shown in detail panel
+let activeMat = 'ABS';
+let queue = new Map();    // filename -> { part, material }
+let currentFileBuffer = null; // ArrayBuffer of active part's .3mf
+
+// ── File System Access ──
+async function grantAccess() {
+  try {
+    const root = await window.showDirectoryPicker({ mode: 'read' });
+    fsRoot = root;
+    document.getElementById('grant-btn').textContent = '✅ Access Granted';
+    document.getElementById('grant-btn').classList.add('granted');
+  } catch (e) {
+    if (e.name !== 'AbortError') alert('Could not get folder access: ' + e.message);
+  }
+}
+
+async function getFileHandle(category, filename) {
+  if (!fsRoot) return null;
+  try {
+    const legoDir = await fsRoot.getDirectoryHandle('lego');
+    const catDir  = await legoDir.getDirectoryHandle(category);
+    return await catDir.getFileHandle(filename + '.3mf');
+  } catch { return null; }
+}
+
+// ── Filters ──
+function applyFilters() {
+  const q   = document.getElementById('search').value.trim().toLowerCase();
+  const cat = document.getElementById('cat-filter').value;
+  const set = document.getElementById('set-filter').value.trim();
+
+  let pool = PARTS;
+
+  // Set filter: restrict to parts in that set, show quantities
+  let setQty = null;
+  if (set) {
+    const setKey = Object.keys(SETS).find(k => k === set || k.startsWith(set + '-'));
+    if (setKey) {
+      setQty = SETS[setKey].parts;
+      pool = PARTS.filter(p => setQty[p.filename] !== undefined);
+    } else {
+      pool = [];
+    }
+  }
+
+  if (cat) pool = pool.filter(p => p.category === cat);
+  if (q)   pool = pool.filter(p =>
+    p.displayName.toLowerCase().includes(q) || p.partNum.toLowerCase().includes(q));
+
+  filtered = pool;
+  renderList(setQty);
+  document.getElementById('list-count').textContent = filtered.length + ' parts';
+}
+
+// ── List render ──
+function renderList(setQty) {
+  const container = document.getElementById('parts-list');
+  if (!filtered.length) {
+    container.innerHTML = '<div style="padding:20px;color:#aaa;text-align:center">No parts match</div>';
+    return;
+  }
+  container.innerHTML = filtered.map(p => {
+    const checked = queue.has(p.filename) ? 'checked' : '';
+    const active  = activePart?.filename === p.filename ? ' active' : '';
+    const qty     = setQty?.[p.filename];
+    const qtyTag  = qty ? \`<span class="qty">\${qty}×</span>\` : '';
+    return \`<div class="part-row\${active}" data-fn="\${p.filename}" onclick="selectPart('\${p.filename}')">
+      <input type="checkbox" \${checked} onclick="event.stopPropagation();toggleQueue('\${p.filename}')">
+      <span class="name">\${p.displayName}</span>
+      \${qtyTag}
+      <span class="pnum">\${p.partNum}</span>
+    </div>\`;
+  }).join('');
+}
+
+function selectAll() {
+  filtered.forEach(p => { if (!queue.has(p.filename)) queue.set(p.filename, { part: p, material: activeMat }); });
+  updateQueueBar();
+  renderList(null);
+}
+
+function clearAll() {
+  filtered.forEach(p => queue.delete(p.filename));
+  updateQueueBar();
+  renderList(null);
+}
+
+function toggleQueue(filename) {
+  const p = PARTS.find(x => x.filename === filename);
+  if (queue.has(filename)) queue.delete(filename);
+  else queue.set(filename, { part: p, material: activeMat });
+  updateQueueBar();
+}
+
+function updateQueueBar() {
+  const n = queue.size;
+  document.getElementById('queue-count').textContent = 'Print Queue: ' + n + ' part' + (n !== 1 ? 's' : '') + ' selected';
+  document.getElementById('export-btn').disabled = n === 0;
+}
+
+// ── Detail panel ──
+async function selectPart(filename) {
+  const p = PARTS.find(x => x.filename === filename);
+  if (!p) return;
+  activePart = p;
+  currentFileBuffer = null;
+  document.getElementById('download-btn').disabled = true;
+  document.getElementById('info-name').textContent    = p.displayName;
+  document.getElementById('info-partnum').textContent = p.partNum;
+  document.getElementById('info-cat').textContent     = p.category[0].toUpperCase() + p.category.slice(1);
+  document.getElementById('info-file').textContent    = p.filename + '.3mf';
+  document.getElementById('info-status').textContent  = p.status === 'matched' ? '✅ Identified' : '⚠️ Partial match';
+  // Re-render list to show active highlight
+  applyFilters();
+  // Load 3D
+  await load3D(p);
+}
+
+// ── Three.js viewer ──
+let renderer, scene, camera, controls, animId;
+function initRenderer() {
+  if (renderer) return;
+  const canvas = document.getElementById('viewer-canvas');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x2a2a3e);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+  dir.position.set(1, 2, 3);
+  scene.add(dir);
+  camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+  camera.position.set(0, 50, 150);
+  controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  (function animate() { animId = requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); })();
+}
+
+async function load3D(part) {
+  const msg = document.getElementById('viewer-msg');
+  if (!fsRoot) { msg.textContent = '📁 Grant folder access first'; msg.style.display = 'flex'; return; }
+  msg.textContent = 'Loading…'; msg.style.display = 'flex';
+  initRenderer();
+  // Clear previous mesh
+  scene.children.filter(c => c.isMesh || c.isGroup).forEach(c => scene.remove(c));
+
+  const fh = await getFileHandle(part.category, part.filename);
+  if (!fh) { msg.textContent = 'File not found in selected folder'; return; }
+
+  const file = await fh.getFile();
+  const buffer = await file.arrayBuffer();
+  currentFileBuffer = buffer;
+  document.getElementById('download-btn').disabled = false;
+
+  const loader = new THREE.ThreeMFLoader();
+  const obj = loader.parse(buffer);
+
+  // Centre and scale to fit
+  const box = new THREE.Box3().setFromObject(obj);
+  const centre = box.getCenter(new THREE.Vector3());
+  obj.position.sub(centre);
+  const size = box.getSize(new THREE.Vector3()).length();
+  const scale = 100 / (size || 1);
+  obj.scale.setScalar(scale);
+
+  scene.add(obj);
+  msg.style.display = 'none';
+}
+
+// ── Material selector ──
+function selectMat(mat) {
+  activeMat = mat;
+  document.querySelectorAll('.mat-btn').forEach(b => b.classList.toggle('active', b.dataset.mat === mat));
+}
+
+// ── Download ──
+function downloadCurrent() {
+  if (!currentFileBuffer || !activePart) return;
+  const blob = new Blob([currentFileBuffer], { type: 'model/3mf' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = activePart.filename + '.3mf';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function addToQueue() {
+  if (!activePart) return;
+  queue.set(activePart.filename, { part: activePart, material: activeMat });
+  updateQueueBar();
+  renderList(null);
+}
+
+// ── Export queue HTML ──
+async function exportQueue() {
+  if (!queue.size) return;
+  const mat = document.getElementById('queue-mat').value;
+  const rows = [];
+  for (const [fn, { part }] of queue) {
+    let b64 = '';
+    const fh = await getFileHandle(part.category, fn);
+    if (fh) {
+      const buf = await (await fh.getFile()).arrayBuffer();
+      b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+    }
+    rows.push({ part, material: mat, b64 });
+  }
+  const rowsHtml = rows.map(({ part, material, b64 }) => {
+    const dlLink = b64
+      ? \`<a href="data:model/3mf;base64,\${b64}" download="\${part.filename}.3mf"
+            style="padding:4px 14px;background:#27ae60;color:#fff;border-radius:4px;text-decoration:none;font-size:12px">⬇ Download</a>\`
+      : \`<span style="color:#e74c3c">File unavailable</span>\`;
+    return \`<tr>
+      <td style="padding:8px 10px;font-weight:600">\${part.displayName}</td>
+      <td style="padding:8px 10px;font-family:monospace;color:#888">\${part.partNum}</td>
+      <td style="padding:8px 10px">\${part.category}</td>
+      <td style="padding:8px 10px;font-weight:bold;color:#2980b9">\${material}</td>
+      <td style="padding:8px 10px">\${dlLink}</td>
+    </tr>\`;
+  }).join('');
+  const html = \`<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>LEGO Print Queue</title>
+<style>body{font-family:Arial,sans-serif;padding:24px}h1{margin-bottom:8px}
+table{border-collapse:collapse;width:100%}th{background:#1a1a2e;color:#fff;padding:8px 10px;text-align:left}
+tr:nth-child(even){background:#f5f5f5}</style></head><body>
+<h1>🧱 LEGO Print Queue</h1>
+<p style="color:#888;margin-bottom:16px">Generated \${new Date().toLocaleDateString()} · \${rows.length} parts · Material: \${mat}</p>
+<p style="color:#555;margin-bottom:16px;font-size:13px">In Flash Studio: select <strong>LEGO \${mat} @Flashforge AD5X 0.4 nozzle</strong> filament and <strong>0.10mm LEGO @FF AD5X</strong> process.</p>
+<table><thead><tr><th>Part Name</th><th>Part #</th><th>Category</th><th>Material</th><th>Download</th></tr></thead>
+<tbody>\${rowsHtml}</tbody></table></body></html>\`;
+  const blob = new Blob([html], { type: 'text/html' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url; a.download = 'print-queue.html'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Init ──
+applyFilters();
+</script>
+</body>
+</html>`;
+}
+
+async function main() {
+  const base = __dirname;
+  const vendorDir = path.join(base, '_vendor');
+  const outDir    = path.join(base, 'catalog-ui');
+  fs.mkdirSync(outDir, { recursive: true });
+
+  console.log('Downloading vendor JS...');
+  const vendor = await downloadVendors(vendorDir);
+
+  console.log('Loading part data...');
+  const { parts } = loadParts(base);
+  console.log(`  ${parts.length} parts with .3mf files`);
+
+  console.log('Loading set data...');
+  let setCatalog = {};
+  try {
+    const { sets, inventories, invParts } = loadSetData(base);
+    const pfm = buildPartFileMap(parts);
+    setCatalog = buildSetCatalog(sets, inventories, invParts, pfm);
+    console.log(`  ${Object.keys(setCatalog).length} sets with printable parts`);
+  } catch (e) {
+    console.log(`  (no rb_data: ${e.message})`);
+  }
+
+  console.log('Generating index.html...');
+  const html = generateHtml(parts, setCatalog, vendor);
+  fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
+  const sizeMB = (html.length / 1024 / 1024).toFixed(1);
+  console.log(`  catalog-ui/index.html — ${sizeMB} MB`);
+  console.log('Done. Open catalog-ui/index.html in Chrome.');
+}
+
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

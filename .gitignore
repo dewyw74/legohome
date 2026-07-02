@@ -17,3 +17,10 @@ lego/ldraw/
 # IDE / OS
 .claude/
 nul
+
+# Build output / vendor cache
+node_modules/
+_vendor/
+catalog-ui/
+lego-catalog/
+lego-catalog.zip
