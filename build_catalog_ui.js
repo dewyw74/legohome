@@ -547,38 +547,42 @@ async function load3D(part) {
   msg.textContent = 'Loading…'; msg.style.display = 'flex';
   initRenderer();
 
-  const fh = await getFileHandle(part.category, part.filename);
-  if (gen !== loadGen) return;
-  if (!fh) { msg.textContent = 'File not found in selected folder'; return; }
+  try {
+    const fh = await getFileHandle(part.category, part.filename);
+    if (gen !== loadGen) return;
+    if (!fh) { msg.textContent = '⚠️ File not found — check Grant Access points to lego-catalog/'; return; }
 
-  const file = await fh.getFile();
-  if (gen !== loadGen) return;
-  const buffer = await file.arrayBuffer();
-  if (gen !== loadGen) return;
+    const file = await fh.getFile();
+    if (gen !== loadGen) return;
+    const buffer = await file.arrayBuffer();
+    if (gen !== loadGen) return;
 
-  currentFileBuffer = buffer;
-  document.getElementById('download-btn').disabled = false;
+    currentFileBuffer = buffer;
+    document.getElementById('download-btn').disabled = false;
 
-  // Yield before synchronous parse so UI stays responsive
-  await new Promise(r => setTimeout(r, 0));
-  if (gen !== loadGen) return;
+    // Yield before synchronous parse so browser stays responsive
+    await new Promise(r => setTimeout(r, 0));
+    if (gen !== loadGen) return;
 
-  const loader = new THREE.ThreeMFLoader();
-  const obj = loader.parse(buffer);
-  if (gen !== loadGen) return;
+    const loader = new THREE.ThreeMFLoader();
+    const obj = loader.parse(buffer);
+    if (gen !== loadGen) return;
 
-  // Clear old model only now that new one is ready
-  scene.children.filter(c => c.isMesh || c.isGroup).forEach(c => scene.remove(c));
+    // Clear old model only once new one is ready
+    scene.children.filter(c => c.isMesh || c.isGroup).forEach(c => scene.remove(c));
 
-  const box = new THREE.Box3().setFromObject(obj);
-  const centre = box.getCenter(new THREE.Vector3());
-  obj.position.sub(centre);
-  const size = box.getSize(new THREE.Vector3()).length();
-  const scale = 100 / (size || 1);
-  obj.scale.setScalar(scale);
+    const box = new THREE.Box3().setFromObject(obj);
+    const centre = box.getCenter(new THREE.Vector3());
+    obj.position.sub(centre);
+    const size = box.getSize(new THREE.Vector3()).length();
+    const scale = 100 / (size || 1);
+    obj.scale.setScalar(scale);
 
-  scene.add(obj);
-  msg.style.display = 'none';
+    scene.add(obj);
+    msg.style.display = 'none';
+  } catch (e) {
+    if (gen === loadGen) msg.textContent = '⚠️ Load failed: ' + e.message;
+  }
 }
 
 // ── Material selector ──
