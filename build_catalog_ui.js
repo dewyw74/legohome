@@ -53,6 +53,7 @@ function normalizeParts(matched, unmatched, existing) {
       legoName: r.lego_name || '',
       category: r.category,
       status: 'matched',
+      confidence: parseInt(r.confidence_pct || '100', 10),
       rbUrl: r.rebrickable_url || ''
     });
   }
@@ -65,6 +66,7 @@ function normalizeParts(matched, unmatched, existing) {
       legoName: r.best_guess_name || '',
       category: r.category,
       status: 'unmatched',
+      confidence: parseInt(r.confidence_pct || '0', 10),
       rbUrl: r.rebrickable_search || ''
     });
   }
@@ -72,10 +74,14 @@ function normalizeParts(matched, unmatched, existing) {
   return parts;
 }
 
+const PART_FILE_MAP_MIN_CONFIDENCE = 80;
+
 function buildPartFileMap(parts) {
   const map = {};
   for (const p of parts) {
-    if (p.partNum && p.partNum !== '?') map[p.partNum.toLowerCase()] = p.filename;
+    if (p.partNum && p.partNum !== '?' && p.confidence >= PART_FILE_MAP_MIN_CONFIDENCE) {
+      map[p.partNum.toLowerCase()] = p.filename;
+    }
   }
   return map;
 }
@@ -465,11 +471,12 @@ function renderList(setQty) {
     const active  = activePart?.filename === p.filename ? ' active' : '';
     const qty     = setQty?.[p.filename];
     const qtyTag  = qty ? \`<span class="qty">\${qty}×</span>\` : '';
+    const pnumDisplay = (p.confidence != null && p.confidence < 80) ? \`~\${p.partNum}\` : p.partNum;
     return \`<div class="part-row\${active}" data-fn="\${p.filename}" onclick="selectPart(this.dataset.fn)">
       <input type="checkbox" \${checked} onclick="event.stopPropagation();toggleQueue(this.closest('[data-fn]').dataset.fn)">
       <span class="name">\${p.displayName}</span>
       \${qtyTag}
-      <span class="pnum">\${p.partNum}</span>
+      <span class="pnum" title="\${p.confidence != null && p.confidence < 80 ? 'Low confidence match (~' + p.confidence + '%)' : ''}">\${pnumDisplay}</span>
     </div>\`;
   }).join('');
 }
@@ -507,10 +514,11 @@ async function selectPart(filename) {
   currentFileBuffer = null;
   document.getElementById('download-btn').disabled = true;
   document.getElementById('info-name').textContent    = p.displayName;
-  document.getElementById('info-partnum').textContent = p.partNum;
+  const confNote = (p.confidence != null && p.confidence < 80) ? \` (~\${p.confidence}% conf)\` : '';
+  document.getElementById('info-partnum').textContent = p.partNum + confNote;
   document.getElementById('info-cat').textContent     = p.category[0].toUpperCase() + p.category.slice(1);
   document.getElementById('info-file').textContent    = p.filename + '.3mf';
-  document.getElementById('info-status').textContent  = p.status === 'matched' ? '✅ Identified' : '⚠️ Partial match';
+  document.getElementById('info-status').textContent  = p.status === 'matched' ? (p.confidence >= 80 ? '✅ Identified' : '⚠️ Low-confidence match') : '⚠️ Partial match';
   // Re-render list to show active highlight
   applyFilters();
   // Load 3D
