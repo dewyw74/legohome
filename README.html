@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>LEGO Print Catalog — Setup Guide</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:700px;margin:40px auto;padding:0 20px;color:#222;line-height:1.6}
+h1{color:#1a1a2e;border-bottom:3px solid #e74c3c;padding-bottom:8px}
+h2{color:#2980b9;margin-top:28px}
+.step{background:#f8f9fa;border-left:4px solid #27ae60;padding:12px 16px;margin:10px 0;border-radius:0 4px 4px 0}
+.step b{display:block;margin-bottom:4px}
+code{background:#eee;padding:2px 6px;border-radius:3px;font-family:monospace;font-size:13px}
+.note{background:#fff3cd;border:1px solid #ffc107;padding:10px 14px;border-radius:4px;margin:12px 0}
+.profiles{background:#e8f4fd;border:1px solid #2980b9;padding:12px 16px;border-radius:4px}
+</style>
+</head>
+<body>
+<h1>🧱 LEGO Print Catalog — Setup Guide</h1>
+
+<h2>Step 1: Install Flash Studio print profiles (one time only)</h2>
+<p>These profiles tell Flash Studio the exact settings for printing LEGO parts.</p>
+<div class="step">
+  <b>1a. Find your Flash Studio presets folder</b>
+  Open File Explorer and navigate to:<br>
+  <code>C:\Users\[YourName]\AppData\Roaming\FlashForge\FlashStudio\user\filament</code><br>
+  (If you can't find it, open Flash Studio → go to Filament settings → click any preset → "Show in Explorer")
+</div>
+<div class="step">
+  <b>1b. Copy the filament profiles</b>
+  Copy everything inside <code>profiles\filament\</code> from this package into that folder.
+</div>
+<div class="step">
+  <b>1c. Copy the process profile</b>
+  Copy everything inside <code>profiles\process\</code> into:<br>
+  <code>C:\Users\[YourName]\AppData\Roaming\FlashForge\FlashStudio\user\process</code>
+</div>
+<div class="step">
+  <b>1d. Restart Flash Studio</b>
+  You should now see <strong>LEGO ABS</strong>, <strong>LEGO PETG</strong>, <strong>LEGO PLA</strong>
+  in the filament list, and <strong>0.10mm LEGO @FF AD5X</strong> in the process list.
+</div>
+
+<div class="profiles">
+  <b>Profiles included:</b><br>
+  • <b>LEGO ABS</b> — 245°C nozzle, 105°C plate, cooling fan OFF — best dimensional accuracy<br>
+  • <b>LEGO PETG</b> — 235°C nozzle, 85°C plate, light cooling — food-safe option<br>
+  • <b>LEGO PLA</b> — 210°C nozzle, 55°C plate, full cooling — easiest to print<br>
+  • <b>0.10mm LEGO</b> — 0.1mm layers, 4 walls, 40% infill — precision process for all materials
+</div>
+
+<h2>Step 2: Open the catalog</h2>
+<div class="step">
+  <b>Open <code>index.html</code> in Chrome or Edge.</b><br>
+  (Right-click → Open with → Google Chrome)
+</div>
+<div class="step">
+  <b>Click "📁 Grant Access" → select the <code>lego-catalog</code> folder → click Allow.</b><br>
+  This lets the catalog read the 3D model files. You'll need to do this each time you open it.
+</div>
+
+<h2>Step 3: Print a part</h2>
+<div class="step">
+  <b>Browse or search</b> for a LEGO part. Use the Set # box to find parts for a specific set (e.g. type <code>42083</code>).
+</div>
+<div class="step">
+  <b>Click a part</b> to see it in 3D. Drag to rotate, scroll to zoom.
+</div>
+<div class="step">
+  <b>Choose material</b> (ABS recommended for LEGO), then click <b>⬇ Download for Print</b>.
+</div>
+<div class="step">
+  <b>Open Flash Studio</b>, drag in the downloaded .3mf file, select the LEGO filament profile and <code>0.10mm LEGO @FF AD5X</code> process, then slice and print.
+</div>
+
+<div class="note">
+  💡 <b>Tip:</b> Check the boxes on multiple parts and click <b>Export Queue HTML</b> to download a print list with one-click download buttons for each part.
+</div>
+</body>
+</html>
