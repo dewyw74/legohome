@@ -81,6 +81,7 @@ function buildPartFileMap(parts) {
 }
 
 function buildSetCatalog(sets, inventories, invParts, partFileMap) {
+  // invParts: pre-aggregated { [inventory_id]: { [part_num_lower]: quantity } }
   const latestInv = {};
   for (const r of inventories) {
     if (!latestInv[r.set_num] || parseInt(r.version) > parseInt(latestInv[r.set_num].version)) {
@@ -88,12 +89,13 @@ function buildSetCatalog(sets, inventories, invParts, partFileMap) {
     }
   }
   const invMap = {};
-  for (const r of invParts) {
-    if (r.is_spare === 't') continue;
-    const fn = partFileMap[r.part_num.toLowerCase()];
-    if (!fn) continue;
-    if (!invMap[r.inventory_id]) invMap[r.inventory_id] = {};
-    invMap[r.inventory_id][fn] = (invMap[r.inventory_id][fn] || 0) + (parseInt(r.quantity) || 0);
+  for (const [invId, partQtys] of Object.entries(invParts)) {
+    for (const [partNum, qty] of Object.entries(partQtys)) {
+      const fn = partFileMap[partNum];
+      if (!fn) continue;
+      if (!invMap[invId]) invMap[invId] = {};
+      invMap[invId][fn] = (invMap[invId][fn] || 0) + qty;
+    }
   }
   const catalog = {};
   for (const s of sets) {
@@ -115,13 +117,39 @@ function loadParts(base) {
   return { parts: normalizeParts(matched, unmatched, existing), existing };
 }
 
-function loadSetData(base) {
+async function loadSetData(base) {
   const rb = path.join(base, 'rb_data');
   if (!fs.existsSync(rb)) return {};
   const sets = parseCSV(fs.readFileSync(path.join(rb, 'sets.csv'), 'utf8'));
   const inventories = parseCSV(fs.readFileSync(path.join(rb, 'inventories.csv'), 'utf8'));
-  const invPartsText = fs.readFileSync(path.join(rb, 'inventory_parts.csv'), 'utf8');
-  const invParts = parseCSV(invPartsText);
+
+  const { createInterface } = require('readline');
+  // Pre-aggregate during streaming: { [inventory_id]: { [part_num_lower]: quantity } }
+  // Spare parts are skipped here to reduce memory.
+  const invParts = {};
+  let headers = null;
+  let count = 0;
+  await new Promise((resolve, reject) => {
+    const rl = createInterface({
+      input: fs.createReadStream(path.join(rb, 'inventory_parts.csv')),
+      crlfDelay: Infinity
+    });
+    rl.on('line', line => {
+      if (!headers) { headers = splitCSVLine(line); return; }
+      const vals = splitCSVLine(line);
+      const row = {};
+      headers.forEach((h, i) => { row[h] = vals[i] ?? ''; });
+      if (row.is_spare === 't') return;
+      const invId = row.inventory_id;
+      const partNum = row.part_num.toLowerCase();
+      if (!invParts[invId]) invParts[invId] = {};
+      invParts[invId][partNum] = (invParts[invId][partNum] || 0) + (parseInt(row.quantity, 10) || 0);
+      count++;
+    });
+    rl.on('close', () => { console.log(`  inventory_parts: ${count} rows loaded`); resolve(); });
+    rl.on('error', reject);
+  });
+
   return { sets, inventories, invParts };
 }
 
@@ -571,7 +599,7 @@ async function main() {
   console.log('Loading set data...');
   let setCatalog = {};
   try {
-    const { sets, inventories, invParts } = loadSetData(base);
+    const { sets, inventories, invParts } = await loadSetData(base);
     const pfm = buildPartFileMap(parts);
     setCatalog = buildSetCatalog(sets, inventories, invParts, pfm);
     console.log(`  ${Object.keys(setCatalog).length} sets with printable parts`);
