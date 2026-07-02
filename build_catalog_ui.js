@@ -179,6 +179,7 @@ module.exports = { parseCSV, normalizeParts, buildSetCatalog, buildSetCatalogFro
 async function downloadVendors(vendorDir) {
   const https = require('https');
   const files = {
+    'fflate.js':         'https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js',
     'three.min.js':      'https://unpkg.com/three@0.128.0/build/three.min.js',
     '3MFLoader.js':      'https://unpkg.com/three@0.128.0/examples/js/loaders/3MFLoader.js',
     'OrbitControls.js':  'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
@@ -203,8 +204,9 @@ async function downloadVendors(vendorDir) {
     });
   }
   return {
-    three:        fs.readFileSync(path.join(vendorDir, 'three.min.js'), 'utf8'),
-    threeMF:      fs.readFileSync(path.join(vendorDir, '3MFLoader.js'), 'utf8'),
+    fflate:        fs.readFileSync(path.join(vendorDir, 'fflate.js'), 'utf8'),
+    three:         fs.readFileSync(path.join(vendorDir, 'three.min.js'), 'utf8'),
+    threeMF:       fs.readFileSync(path.join(vendorDir, '3MFLoader.js'), 'utf8'),
     orbitControls: fs.readFileSync(path.join(vendorDir, 'OrbitControls.js'), 'utf8')
   };
 }
@@ -378,6 +380,9 @@ body{font-family:Arial,sans-serif;font-size:13px;color:#222;background:#f0f0f0;h
 const PARTS  = ${partsJson};
 const SETS   = ${setsJson};
 const THEMES = ${themesJson};
+</script>
+<script>
+${vendor.fflate}
 </script>
 <script>
 ${vendor.three}
