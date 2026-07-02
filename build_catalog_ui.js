@@ -555,7 +555,11 @@ async function exportQueue() {
     const fh = await getFileHandle(part.category, fn);
     if (fh) {
       const buf = await (await fh.getFile()).arrayBuffer();
-      b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const bytes = new Uint8Array(buf);
+      let b64str = '';
+      for (let i = 0; i < bytes.length; i += 8192)
+        b64str += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      b64 = btoa(b64str);
     }
     rows.push({ part, material: mat, b64 });
   }
